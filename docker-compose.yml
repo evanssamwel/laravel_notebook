@@ -2,7 +2,7 @@ services:
   app:
     build: .
     ports:
-      - "8000:80"
+      - "8000:8000"
     volumes:
       - .env:/var/www/html/.env
       - database:/var/www/html/database
