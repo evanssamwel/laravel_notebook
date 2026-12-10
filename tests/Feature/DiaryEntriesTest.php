@@ -45,4 +45,27 @@ class DiaryEntriesTest extends TestCase
             ->postJson('/note', ['note_book_id' => $notebook->id])
             ->assertNotFound();
     }
+
+    public function test_a_user_can_save_their_entry_title_and_content()
+    {
+        $user = factory(User::class)->create();
+        $notebook = factory(NoteBook::class)->create(['user_id' => $user->id]);
+        $entry = $notebook->notes()->create([
+            'title' => 'A day to remember',
+            'content' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->patchJson('/note/' . $entry->id, [
+                'title' => 'A day to remember',
+                'content' => '<p>Today I felt grateful.</p>',
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('notes', [
+            'id' => $entry->id,
+            'title' => 'A day to remember',
+            'content' => '<p>Today I felt grateful.</p>',
+        ]);
+    }
 }

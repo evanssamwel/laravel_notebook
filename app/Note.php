@@ -30,6 +30,6 @@ class Note extends Model
 
     public function notebook()
     {
-        return $this->belongsTo(NoteBook::class);
+        return $this->belongsTo(NoteBook::class, 'note_book_id');
     }
 }
