@@ -4,12 +4,20 @@ namespace Tests\Feature;
 
 use App\NoteBook;
 use App\User;
+use App\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class DiaryEntriesTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutMiddleware(VerifyCsrfToken::class);
+    }
 
     public function test_a_user_can_create_a_dated_entry_without_entering_a_title()
     {
