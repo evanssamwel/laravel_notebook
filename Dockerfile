@@ -18,7 +18,7 @@ RUN cp -n .env.example .env \
         -e 's/^DB_PASSWORD=.*/DB_PASSWORD=/' \
         .env \
     && touch database/database.sqlite \
-    && composer install --no-interaction --prefer-dist \
+    && composer install --no-interaction --prefer-dist --ignore-platform-req=php --ignore-platform-req=ext-filter \
     && chown -R www-data:www-data storage bootstrap/cache database
 
 CMD ["sh", "-c", "touch database/database.sqlite && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000"]
