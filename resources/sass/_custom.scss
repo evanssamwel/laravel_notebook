@@ -425,14 +425,13 @@ body {
     font-family: "Trebuchet MS", Arial, sans-serif !important;
 }
 
-.diary-page.font-handwritten .diary-entry-title,
-.diary-page.font-handwritten .diary-editor {
-    font-family: "Caveat", cursive !important;
-    line-height: 2.65em !important;
+.diary-page.font-typewriter .diary-entry-title,
+.diary-page.font-typewriter .diary-editor {
+    font-family: "DejaVu Sans Mono", "Liberation Mono", monospace !important;
 }
 
-.diary-page.font-handwritten .diary-editor.ck-editor__editable {
-    background-size: 100% 2.65em !important;
+.diary-page.font-typewriter .diary-editor.ck-editor__editable {
+    background-size: 100% 2.45em !important;
 }
 
 .diary-editor.ck-editor__editable.ck-focused {
@@ -442,10 +441,6 @@ body {
 .diary-editor.ck-content p {
     margin: 0 !important;
     min-height: 2.45em;
-}
-
-.diary-page.font-handwritten .diary-editor.ck-content p {
-    min-height: 2.65em;
 }
 
 .diary-page-footer {
@@ -634,7 +629,7 @@ body {
 
 .font-preview-serif { font-family: Georgia, "Times New Roman", serif; }
 .font-preview-sans { font-family: "Trebuchet MS", Arial, sans-serif; }
-.font-preview-handwritten { font-family: "Caveat", cursive; }
+.font-preview-typewriter { font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; }
 
 .appearance-status {
     color: #687d65;

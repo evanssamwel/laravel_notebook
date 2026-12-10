@@ -27,14 +27,14 @@ class DiaryAppearanceTest extends TestCase
         $this->actingAs($user)
             ->patchJson('/notebook/' . $notebook->id, [
                 'paper_color' => 'ocean',
-                'font_family' => 'handwritten',
+                'font_family' => 'typewriter',
             ])
             ->assertOk();
 
         $this->assertDatabaseHas('note_books', [
             'id' => $notebook->id,
             'paper_color' => 'ocean',
-            'font_family' => 'handwritten',
+            'font_family' => 'typewriter',
         ]);
     }
 

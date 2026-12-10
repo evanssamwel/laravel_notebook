@@ -151,7 +151,7 @@ export default {
             fonts: [
                 { value: "serif", label: "Classic" },
                 { value: "sans", label: "Simple" },
-                { value: "handwritten", label: "Handwritten" }
+                { value: "typewriter", label: "Typewriter" }
             ]
         };
     },
