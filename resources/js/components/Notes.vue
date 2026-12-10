@@ -4,6 +4,8 @@
             <note-content
                 v-if="activeNote"
                 :note="activeNote"
+                :paper-color="notebook.paper_color || 'linen'"
+                :font-family="notebook.font_family || 'serif'"
                 @updated="updateEntry"
                 @deleted="deleted"
             ></note-content>
@@ -39,6 +41,51 @@
             </div>
 
             <p class="archive-note">No prompts, no pressure. Just your life, in your words.</p>
+
+            <details class="appearance-settings">
+                <summary><i class="ti-palette"></i> Customize this journal</summary>
+                <div class="appearance-controls">
+                    <fieldset>
+                        <legend>Paper color</legend>
+                        <div class="paper-swatches">
+                            <button
+                                v-for="paper in papers"
+                                :key="paper.value"
+                                type="button"
+                                class="paper-swatch"
+                                :class="{ 'is-selected': notebook.paper_color === paper.value }"
+                                :aria-label="paper.label + ' paper'"
+                                :aria-pressed="notebook.paper_color === paper.value"
+                                :disabled="appearanceSaving"
+                                @click="setAppearance('paper_color', paper.value)"
+                            >
+                                <span class="paper-swatch-chip" :class="'swatch-' + paper.value"></span>
+                                <span>{{ paper.label }}</span>
+                            </button>
+                        </div>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Writing font</legend>
+                        <div class="font-choices">
+                            <button
+                                v-for="font in fonts"
+                                :key="font.value"
+                                type="button"
+                                class="font-choice"
+                                :class="['font-preview-' + font.value, { 'is-selected': notebook.font_family === font.value }]"
+                                :aria-pressed="notebook.font_family === font.value"
+                                :disabled="appearanceSaving"
+                                @click="setAppearance('font_family', font.value)"
+                            >{{ font.label }}</button>
+                        </div>
+                    </fieldset>
+
+                    <p v-if="appearanceSaving" class="appearance-status" role="status">Saving your journal style…</p>
+                    <p v-else-if="appearanceError" class="appearance-status appearance-error" role="alert">{{ appearanceError }}</p>
+                    <p v-else-if="appearanceStatus" class="appearance-status" role="status">{{ appearanceStatus }}</p>
+                </div>
+            </details>
 
             <div v-if="errorMessage" class="diary-error" role="alert">{{ errorMessage }}</div>
 
@@ -88,7 +135,24 @@ export default {
             notes: [],
             activeNote: null,
             creating: false,
-            errorMessage: null
+            errorMessage: null,
+            appearanceSaving: false,
+            appearanceError: null,
+            appearanceStatus: null,
+            papers: [
+                { value: "linen", label: "Linen" },
+                { value: "rosewater", label: "Rosewater" },
+                { value: "sage", label: "Sage" },
+                { value: "ocean", label: "Ocean" },
+                { value: "lavender", label: "Lavender" },
+                { value: "sand", label: "Warm sand" },
+                { value: "midnight", label: "Midnight" }
+            ],
+            fonts: [
+                { value: "serif", label: "Classic" },
+                { value: "sans", label: "Simple" },
+                { value: "handwritten", label: "Handwritten" }
+            ]
         };
     },
     components: {
@@ -143,6 +207,30 @@ export default {
                 note.title = updatedNote.title;
                 note.content = updatedNote.content;
             }
+        },
+        setAppearance(field, value) {
+            if (this.appearanceSaving || this.notebook[field] === value) return;
+
+            this.appearanceSaving = true;
+            this.appearanceError = null;
+            this.appearanceStatus = null;
+            axios
+                .patch(`/notebook/${this.notebook.id}`, { [field]: value })
+                .then(() => {
+                    this.$emit("appearance-updated", {
+                        id: this.notebook.id,
+                        field: field,
+                        value: value
+                    });
+                    this.appearanceStatus = "Journal style saved.";
+                })
+                .catch(error => {
+                    this.appearanceError = "That style couldn't be saved. Please try again.";
+                    console.error(error);
+                })
+                .finally(() => {
+                    this.appearanceSaving = false;
+                });
         },
         deleted() {
             this.notes = this.notes.filter(note => note.id !== this.activeNote.id);

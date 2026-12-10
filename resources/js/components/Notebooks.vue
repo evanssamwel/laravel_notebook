@@ -48,7 +48,11 @@
             </div>
         </aside>
 
-        <notes v-if="activeNotebook" :notebook="activeNotebook"></notes>
+        <notes
+            v-if="activeNotebook"
+            :notebook="activeNotebook"
+            @appearance-updated="updateAppearance"
+        ></notes>
         <section v-else class="journal-welcome">
             <div class="welcome-mark"><i class="ti-book"></i></div>
             <p class="diary-eyebrow">BEGIN WHEN YOU'RE READY</p>
@@ -119,6 +123,10 @@ export default {
             if(this.activeNoteBookEdit && this.activeNotebook.id !== this.activeNoteBookEdit.id) {
                 this.closeActiveEdit();
             }
+        },
+        updateAppearance({ id, field, value }) {
+            const notebook = this.notebooks.find(entry => entry.id === id);
+            if (notebook) this.$set(notebook, field, value);
         },
         isActiveEdit(notebook) {
             return (

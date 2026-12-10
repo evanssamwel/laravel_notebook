@@ -247,12 +247,81 @@ body {
 }
 
 .diary-page {
-    background: #fffdf8;
-    border: 1px solid #e6dece;
+    --paper-background: #fffdf8;
+    --paper-line: #e7dfd1;
+    --paper-ink: #49443b;
+    --paper-muted: #81796e;
+    --paper-accent: #8d7555;
+    --paper-border: #e6dece;
+    --paper-chip: #f2ecdf;
+    background: var(--paper-background);
+    border: 1px solid var(--paper-border);
     border-radius: 5px;
     box-shadow: 0 12px 34px rgba(62, 49, 31, .07);
+    color: var(--paper-ink);
     min-height: 620px;
     padding: clamp(1.5rem, 4vw, 3.25rem);
+}
+
+.paper-rosewater {
+    --paper-background: #fff8f8;
+    --paper-line: #ead9dc;
+    --paper-ink: #58434a;
+    --paper-muted: #8f737b;
+    --paper-accent: #9c6577;
+    --paper-border: #eadbdd;
+    --paper-chip: #f6e8eb;
+}
+
+.paper-sage {
+    --paper-background: #f8fbf5;
+    --paper-line: #dce6d7;
+    --paper-ink: #3e4c40;
+    --paper-muted: #718071;
+    --paper-accent: #5f765f;
+    --paper-border: #dce5d8;
+    --paper-chip: #eaf1e6;
+}
+
+.paper-ocean {
+    --paper-background: #f6fafd;
+    --paper-line: #d8e4ed;
+    --paper-ink: #3d4d59;
+    --paper-muted: #6f8593;
+    --paper-accent: #547a91;
+    --paper-border: #dce7ee;
+    --paper-chip: #e8f1f6;
+}
+
+.paper-lavender {
+    --paper-background: #faf8fd;
+    --paper-line: #e5ddef;
+    --paper-ink: #4b4556;
+    --paper-muted: #81758e;
+    --paper-accent: #76618e;
+    --paper-border: #e5dfee;
+    --paper-chip: #f0ebf7;
+}
+
+.paper-sand {
+    --paper-background: #faf5e9;
+    --paper-line: #e6dac2;
+    --paper-ink: #514638;
+    --paper-muted: #897a62;
+    --paper-accent: #876944;
+    --paper-border: #e6dac5;
+    --paper-chip: #f1e8d7;
+}
+
+.paper-midnight {
+    --paper-background: #252c38;
+    --paper-line: #414d5e;
+    --paper-ink: #edf0f4;
+    --paper-muted: #bcc6d2;
+    --paper-accent: #d3bd91;
+    --paper-border: #444e5c;
+    --paper-chip: #354151;
+    box-shadow: 0 12px 34px rgba(13, 19, 28, .2);
 }
 
 .diary-page-header {
@@ -268,9 +337,9 @@ body {
 
 .page-date-icon {
     align-items: center;
-    background: #f2ecdf;
+    background: var(--paper-chip);
     border-radius: 50%;
-    color: #92764d;
+    color: var(--paper-accent);
     display: inline-flex;
     height: 2.6rem;
     justify-content: center;
@@ -278,19 +347,20 @@ body {
 }
 
 .page-date .diary-eyebrow {
+    color: var(--paper-accent);
     margin-bottom: .15rem;
 }
 
 .page-date time {
-    color: #81796e;
+    color: var(--paper-muted);
     font-size: .83rem;
 }
 
 .diary-entry-title {
     background: transparent;
     border: 0;
-    border-bottom: 1px solid #e7dfd1;
-    color: #39352f;
+    border-bottom: 1px solid var(--paper-line);
+    color: var(--paper-ink);
     display: block;
     font-family: Georgia, "Times New Roman", serif;
     font-size: clamp(1.65rem, 3vw, 2.25rem);
@@ -301,11 +371,12 @@ body {
 }
 
 .diary-entry-title::placeholder {
-    color: #c3b9a9;
+    color: var(--paper-muted);
+    opacity: .72;
 }
 
 .page-prompt {
-    color: #9a8d7b;
+    color: var(--paper-muted);
     font-family: Georgia, "Times New Roman", serif;
     font-size: .9rem;
     font-style: italic;
@@ -313,15 +384,15 @@ body {
 }
 
 .diary-rule {
-    border-top: 1px solid #eee8dd;
+    border-top: 1px solid var(--paper-line);
     margin: 1.5rem 0 .5rem;
 }
 
 .diary-editor {
-    color: #49443b;
-    font-family: Georgia, "Times New Roman", serif;
+    color: var(--paper-ink);
+    font-family: inherit;
     font-size: 1.06rem;
-    line-height: 2.05;
+    line-height: 2.45em;
     min-height: 340px;
 }
 
@@ -329,16 +400,43 @@ body {
     background: repeating-linear-gradient(
         to bottom,
         transparent 0,
-        transparent calc(2.05em - 1px),
-        #eee8dd calc(2.05em - 1px),
-        #eee8dd 2.05em
+        transparent calc(2.45em - 2px),
+        var(--paper-line) calc(2.45em - 2px),
+        var(--paper-line) calc(2.45em - 1px)
     ) !important;
     border: 0 !important;
     box-shadow: none !important;
-    line-height: 2.05 !important;
+    font-family: inherit !important;
+    line-height: 2.45em !important;
     min-height: 340px;
     outline: 0 !important;
     padding: 0 !important;
+}
+
+.diary-page.font-serif .diary-entry-title,
+.diary-page.font-serif .diary-editor {
+    font-family: Georgia, "Times New Roman", serif !important;
+}
+
+.diary-page.font-sans .diary-entry-title,
+.diary-page.font-sans .diary-editor {
+    font-family: "Trebuchet MS", Arial, sans-serif !important;
+}
+
+.diary-page.font-handwritten .diary-entry-title,
+.diary-page.font-handwritten .diary-editor {
+    font-family: "Segoe Print", "Bradley Hand", cursive !important;
+    line-height: 2.65em !important;
+}
+
+.diary-page.font-handwritten .diary-editor.ck-editor__editable {
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(2.65em - 2px),
+        var(--paper-line) calc(2.65em - 2px),
+        var(--paper-line) calc(2.65em - 1px)
+    ) !important;
 }
 
 .diary-editor.ck-editor__editable.ck-focused {
@@ -346,13 +444,18 @@ body {
 }
 
 .diary-editor.ck-content p {
-    margin: 0 0 .25em;
+    margin: 0 !important;
+    min-height: 2.45em;
+}
+
+.diary-page.font-handwritten .diary-editor.ck-content p {
+    min-height: 2.65em;
 }
 
 .diary-page-footer {
     align-items: center;
-    border-top: 1px solid #eee8dd;
-    color: #938a7e;
+    border-top: 1px solid var(--paper-line);
+    color: var(--paper-muted);
     display: flex;
     font-size: .77rem;
     justify-content: space-between;
@@ -414,6 +517,137 @@ body {
     line-height: 1.55;
     margin: .8rem 0 .5rem;
     padding-bottom: .9rem;
+}
+
+.appearance-settings {
+    border-bottom: 1px solid #eee8dd;
+    padding: .2rem 0 .85rem;
+}
+
+.appearance-settings summary {
+    color: #665c4d;
+    cursor: pointer;
+    font-size: .82rem;
+    font-weight: 600;
+    list-style: none;
+    padding: .45rem 0;
+}
+
+.appearance-settings summary::-webkit-details-marker {
+    display: none;
+}
+
+.appearance-settings summary::after {
+    content: "+";
+    float: right;
+    font-size: 1rem;
+}
+
+.appearance-settings[open] summary::after {
+    content: "−";
+}
+
+.appearance-controls {
+    padding-top: .55rem;
+}
+
+.appearance-controls fieldset {
+    border: 0;
+    margin: 0 0 .85rem;
+    min-width: 0;
+    padding: 0;
+}
+
+.appearance-controls legend {
+    color: #8d7555;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    margin-bottom: .45rem;
+    text-transform: uppercase;
+}
+
+.paper-swatches {
+    display: grid;
+    gap: .3rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.paper-swatch {
+    align-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: #665e52;
+    display: flex;
+    font-size: .72rem;
+    gap: .4rem;
+    min-width: 0;
+    padding: .3rem .25rem;
+    text-align: left;
+}
+
+.paper-swatch:hover,
+.paper-swatch.is-selected {
+    background: #f5f0e7;
+    border-color: #dfd4c3;
+}
+
+.paper-swatch:disabled,
+.font-choice:disabled {
+    cursor: wait;
+    opacity: .6;
+}
+
+.paper-swatch-chip {
+    border: 1px solid rgba(57, 53, 47, .16);
+    border-radius: 50%;
+    flex: 0 0 auto;
+    height: .85rem;
+    width: .85rem;
+}
+
+.swatch-linen { background: #fffdf8; }
+.swatch-rosewater { background: #f9e9eb; }
+.swatch-sage { background: #e5eee1; }
+.swatch-ocean { background: #e1edf5; }
+.swatch-lavender { background: #eee7f5; }
+.swatch-sand { background: #eadfc9; }
+.swatch-midnight { background: #293140; }
+
+.font-choices {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+}
+
+.font-choice {
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: #665e52;
+    padding: .35rem .5rem;
+    text-align: left;
+}
+
+.font-choice:hover,
+.font-choice.is-selected {
+    background: #f5f0e7;
+    border-color: #dfd4c3;
+}
+
+.font-preview-serif { font-family: Georgia, "Times New Roman", serif; }
+.font-preview-sans { font-family: "Trebuchet MS", Arial, sans-serif; }
+.font-preview-handwritten { font-family: "Segoe Print", "Bradley Hand", cursive; }
+
+.appearance-status {
+    color: #687d65;
+    font-size: .72rem;
+    margin: .5rem 0 0;
+}
+
+.appearance-error {
+    color: #a44f42;
 }
 
 .entry-list {

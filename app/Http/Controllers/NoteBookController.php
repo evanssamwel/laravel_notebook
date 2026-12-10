@@ -85,16 +85,15 @@ class NoteBookController extends Controller
     {
         abort_unless((int) $notebook->user_id === (int) auth()->id(), 404);
 
-        $v = validator($request->all(), ['title' => 'required']);
-
-        if ($v->fails()) {
-            return response()->json($v->errors()->all(), 422);
-        }
-
-        $notebook->update([
-            'user_id' => auth()->id(),
-            'title' => $request->title
+        $data = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'paper_color' => 'sometimes|required|in:linen,rosewater,sage,ocean,lavender,sand,midnight',
+            'font_family' => 'sometimes|required|in:serif,sans,handwritten',
         ]);
+
+        if ($data) {
+            $notebook->update($data);
+        }
 
         return response()->json(true, 200);
     }

@@ -1,5 +1,5 @@
 <template>
-    <article class="diary-page">
+    <article class="diary-page" :class="['paper-' + paperColor, 'font-' + fontFamily]">
         <header class="diary-page-header">
             <div class="page-date">
                 <span class="page-date-icon"><i class="ti-calendar"></i></span>
@@ -61,6 +61,14 @@ export default {
         note: {
             type: Object,
             required: true
+        },
+        paperColor: {
+            type: String,
+            default: "linen"
+        },
+        fontFamily: {
+            type: String,
+            default: "serif"
         }
     },
     data() {

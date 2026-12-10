@@ -14,7 +14,7 @@ class NoteBook extends Model
     }
 
     protected $fillable = [
-        'user_id', 'title'
+        'user_id', 'title', 'paper_color', 'font_family'
     ];
 
     protected $hidden = [
