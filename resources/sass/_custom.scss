@@ -426,11 +426,14 @@ body {
 }
 
 .diary-page.font-typewriter .diary-entry-title,
-.diary-page.font-typewriter .diary-editor {
+.diary-page.font-handwritten .diary-entry-title,
+.diary-page.font-typewriter .diary-editor,
+.diary-page.font-handwritten .diary-editor {
     font-family: "DejaVu Sans Mono", "Liberation Mono", monospace !important;
 }
 
-.diary-page.font-typewriter .diary-editor.ck-editor__editable {
+.diary-page.font-typewriter .diary-editor.ck-editor__editable,
+.diary-page.font-handwritten .diary-editor.ck-editor__editable {
     background-size: 100% 2.45em !important;
 }
 

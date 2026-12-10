@@ -73,8 +73,8 @@
                                 :key="font.value"
                                 type="button"
                                 class="font-choice"
-                                :class="['font-preview-' + font.value, { 'is-selected': notebook.font_family === font.value }]"
-                                :aria-pressed="notebook.font_family === font.value"
+                                :class="['font-preview-' + font.value, { 'is-selected': notebook.font_family === font.value || (font.value === 'typewriter' && notebook.font_family === 'handwritten') }]"
+                                :aria-pressed="notebook.font_family === font.value || (font.value === 'typewriter' && notebook.font_family === 'handwritten')"
                                 :disabled="appearanceSaving"
                                 @click="setAppearance('font_family', font.value)"
                             >{{ font.label }}</button>

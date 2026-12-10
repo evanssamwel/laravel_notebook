@@ -88,7 +88,7 @@ class NoteBookController extends Controller
         $data = $request->validate([
             'title' => 'sometimes|required|string|max:255',
             'paper_color' => 'sometimes|required|in:linen,rosewater,sage,ocean,lavender,sand,midnight',
-            'font_family' => 'sometimes|required|in:serif,sans,typewriter',
+            'font_family' => 'sometimes|required|in:serif,sans,handwritten,typewriter',
         ]);
 
         if ($data) {
