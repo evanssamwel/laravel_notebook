@@ -16,7 +16,9 @@ use Illuminate\Support\Facades\Auth;
 
 Auth::routes();
 
-Route::view('/', 'welcome');
+Route::get('/', function () {
+    return view('welcome');
+});
 
 Route::resource('notebook', 'NotebookController');
 
