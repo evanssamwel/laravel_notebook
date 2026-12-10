@@ -1,57 +1,63 @@
 <template>
-    <div class="container-fluid">
-        <div class="row" v-if="notebooks.length">
-            <div class="col-md-3">
-                <div class="list-group sticky-top">
-                    <button
-                        class="list-group-item list-group-item-action notebook"
-                        :class="activeNotebook.id == notebook.id ? 'active' : ''"
-                        v-for="notebook in notebooks"
-                        :key="notebook.id"
-                        @click="change(notebook)"
-                    >
-                        <span class="edit" v-if="isActiveEdit(notebook)">
-                            <input
-                                type="text"
-                                :id="activeNoteBookEditId"
-                                v-model="activeNoteBookEditTitle"
-                                v-on:keyup.enter="updateActiveEdit"
-                            />
+    <div class="journal-layout">
+        <aside class="journal-sidebar">
+            <div class="journal-sidebar-heading">
+                <div>
+                    <p class="diary-eyebrow">YOUR COLLECTION</p>
+                    <h2>Journals</h2>
+                </div>
+                <a href="/notebook/create" class="journal-add" aria-label="Create a journal" title="Create a journal">+</a>
+            </div>
 
-                            <div class="actions">
-                                <i class="ti-close mr-2" @click="closeActiveEdit"></i>
-                                <i class="ti-check" @click="updateActiveEdit"></i>
-                            </div>
-                        </span>
-
-                        <span class="text" v-else>
-                            <i class="ti-notepad mr-2"></i>{{ notebook.title }}
-                            
-                            <ul class="list-inline m-0 float-right hidden">
-                                <li class="list-inline-item">
-                                    <i class="ti-pencil" @click="edit(notebook)"></i>
-                                </li>
-                                <li class="list-inline-item text-danger">
-                                    <i class="ti-trash" @click="destroy(notebook)"></i>
-                                </li>
-                            </ul>
-                        </span>
+            <p class="journal-sidebar-hint">Choose a journal to open its pages.</p>
+            <div class="journal-list" v-if="notebooks.length">
+                <div
+                    class="journal-list-item"
+                    v-for="notebook in notebooks"
+                    :key="notebook.id"
+                    :class="{ 'is-active': activeNotebook && activeNotebook.id === notebook.id }"
+                >
+                    <button class="journal-select" @click="change(notebook)">
+                        <span class="journal-book-icon"><i class="ti-book"></i></span>
+                        <span class="journal-name" v-if="!isActiveEdit(notebook)">{{ notebook.title }}</span>
+                        <input
+                            v-else
+                            type="text"
+                            class="journal-rename"
+                            v-model="activeNoteBookEditTitle"
+                            :id="activeNoteBookEditId"
+                            aria-label="Journal name"
+                            @click.stop
+                            @keyup.enter="updateActiveEdit"
+                        />
                     </button>
+                    <div class="journal-actions" v-if="isActiveEdit(notebook)">
+                        <button type="button" aria-label="Cancel rename" @click="closeActiveEdit"><i class="ti-close"></i></button>
+                        <button type="button" aria-label="Save journal name" @click="updateActiveEdit"><i class="ti-check"></i></button>
+                    </div>
+                    <div class="journal-actions" v-else>
+                        <button type="button" aria-label="Rename journal" title="Rename journal" @click="edit(notebook)"><i class="ti-pencil"></i></button>
+                        <button type="button" class="journal-delete" aria-label="Delete journal" title="Delete journal" @click="destroy(notebook)"><i class="ti-trash"></i></button>
+                    </div>
                 </div>
             </div>
 
-            <notes v-if="activeNotebook" :notebook="activeNotebook"></notes>
-        </div>
-
-        <div class="row" v-else>
-            <div class="col-12 d-flex justify-content-center flex-column mt-5" >
-                <h1 class="text-center">
-                    <i class="ti-pencil-alt d-block"></i> 
-                    Welcome to Laravel Notebook! <br>
-                </h1>
-                <p class="text-center text-muted">Lets get started with a new Notebook.</p>
+            <div v-else class="journal-sidebar-empty">
+                <i class="ti-book"></i>
+                <p>Your journals will live here.</p>
             </div>
-        </div>
+        </aside>
+
+        <notes v-if="activeNotebook" :notebook="activeNotebook"></notes>
+        <section v-else class="journal-welcome">
+            <div class="welcome-mark"><i class="ti-book"></i></div>
+            <p class="diary-eyebrow">BEGIN WHEN YOU'RE READY</p>
+            <h2>Your story belongs here.</h2>
+            <p>Create a journal, then start with whatever is on your mind today. There are no rules and no perfect way to begin.</p>
+            <a href="/notebook/create" class="btn diary-primary-button">Create your first journal</a>
+        </section>
+
+        <p v-if="errorMessage" class="diary-error" role="alert">{{ errorMessage }}</p>
     </div>
 </template>
 
@@ -64,7 +70,8 @@ export default {
             notebooks: [],
             activeNotebook: null,
             activeNoteBookEdit: null,
-            activeNoteBookEditTitle: null
+            activeNoteBookEditTitle: null,
+            errorMessage: null
         };
     },
     components: {
@@ -79,7 +86,8 @@ export default {
                     this.activeNotebook = this.notebooks[0];
                 })
                 .catch(error => {
-                    console.log(error);
+                    this.errorMessage = "Your journals couldn't be loaded. Please refresh the page.";
+                    console.error(error);
                 });
         },
         edit(notebook) {
@@ -90,6 +98,8 @@ export default {
             );
         },
         destroy(notebook) {
+            if (!window.confirm(`Delete "${notebook.title}" and all of its entries? This cannot be undone.`)) return;
+
             axios
                 .delete(`/notebook/${notebook.id}`)
                 .then(response => {
@@ -99,7 +109,8 @@ export default {
                     this.activeNotebook = this.notebooks[0];
                 })
                 .catch(error => {
-                    console.log(error);
+                    this.errorMessage = "That journal couldn't be deleted. Please try again.";
+                    console.error(error);
                 });
         },
         change(notebook) {
@@ -116,7 +127,7 @@ export default {
             );
         },
         updateActiveEdit() {
-            if (!this.activeNoteBookEditTitle) return;
+            if (!this.activeNoteBookEditTitle || !this.activeNoteBookEditTitle.trim()) return;
 
             if (this.activeNoteBookEdit.title == this.activeNoteBookEditTitle)
                 return this.closeActiveEdit();
@@ -133,7 +144,8 @@ export default {
                     this.notebooks[index].title = this.activeNoteBookEditTitle;
                 })
                 .catch(error => {
-                    console.log(error);
+                    this.errorMessage = "The journal name couldn't be saved. Please try again.";
+                    console.error(error);
                 })
                 .finally(() => {
                     this.closeActiveEdit();

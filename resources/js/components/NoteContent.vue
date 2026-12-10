@@ -1,197 +1,233 @@
 <template>
-    <div class="col-md-8">
-        <div class="card">
-            <div class="card-body">
-                <h1 class="card-title border-bottom title">
-                    <span class="edit" v-if="titleEdit">
-                        <input
-                            type="text"
-                            id="note-content-title"
-                            v-model="newTitle"
-                            v-on:keyup.enter="updateNoteTitle"
-                        />
-
-                        <div class="actions">
-                            <i class="ti-close text-danger mr-2" @click="closeTitleEdit"></i>
-                            <i class="ti-check text-success" @click="updateNoteTitle"></i>
-                        </div>
-                    </span>
-
-                    <span class="text" v-else>
-                        {{ note.title }}
-                        <i
-                            class="ti-pencil text-primary float-right"
-                            @click="editTitle"
-                        ></i>
-                    </span>
-                </h1>
-
-                <ul class="list-inline">
-                    <li class="list-inline-item text-muted">{{ note.date }}</li>
-                    <li class="list-inline-item text-muted">{{ note.time }}</li>
-
-                    <li class="list-inline-item float-right" v-if="contentEdit">
-                        <a href="#!" @click="updateNoteContent" class="mr-2">
-                            <i class="ti-save"></i> Save Edited Content
-                        </a>
-
-                        <a href="#!" @click="destroyContentEditor" class="text-danger">
-                            <i class="ti-eraser"></i> Cancel Editing
-                        </a>
-                    </li>
-
-                    <li class="list-inline-item float-right" v-else>
-                        <a href="#!" class="text-primary" @click="createContentEditor">
-                            <i class="ti-eraser"></i> Edit note
-                        </a>
-                    </li>
-                </ul>
-
-                <div v-html="note.content" id="editor" ref="content" class="ck-content"></div>
-
-                <div class="mt-4">
-                    <a href="#!" @click="deleteNote" class="text-danger">
-                        <i class="ti-trash"></i> I confirm to delete this note!
-                    </a>
+    <article class="diary-page">
+        <header class="diary-page-header">
+            <div class="page-date">
+                <span class="page-date-icon"><i class="ti-calendar"></i></span>
+                <div>
+                    <p class="diary-eyebrow">A PAGE FROM YOUR LIFE</p>
+                    <time>{{ note.date }} <span aria-hidden="true">·</span> {{ note.time }}</time>
                 </div>
             </div>
-        </div>
-    </div>
+            <input
+                v-model="draftTitle"
+                class="diary-entry-title"
+                type="text"
+                maxlength="255"
+                aria-label="Entry title"
+                placeholder="Give this day a title..."
+                @input="scheduleSave"
+                @blur="saveNow"
+            />
+            <p class="page-prompt">Start anywhere. What has been on your mind today?</p>
+        </header>
+
+        <div class="diary-rule"></div>
+        <div
+            ref="content"
+            class="diary-editor ck-content"
+            aria-label="Diary entry"
+            v-html="note.content || ''"
+        ></div>
+
+        <div v-if="editorError" class="diary-error" role="alert">{{ editorError }}</div>
+
+        <footer class="diary-page-footer">
+            <div class="save-status" :class="'save-status-' + saveState" role="status" aria-live="polite">
+                <i :class="saveState === 'saved' ? 'ti-check' : (saveState === 'error' ? 'ti-alert' : 'ti-cloud-up')"></i>
+                <span>{{ saveLabel }}</span>
+            </div>
+            <div class="page-actions">
+                <button
+                    v-if="saveState === 'unsaved' || saveState === 'error'"
+                    type="button"
+                    class="save-entry-button"
+                    @click="saveNow"
+                >
+                    <i class="ti-save"></i> Save now
+                </button>
+                <button type="button" class="delete-entry-button" @click="deleteNote">
+                    <i class="ti-trash"></i> Delete entry
+                </button>
+            </div>
+        </footer>
+    </article>
 </template>
 
 <script>
-
 require("../ckeditor5-build-balloon-block/build/ckeditor");
 
 export default {
-    props: ["note"],
+    props: {
+        note: {
+            type: Object,
+            required: true
+        }
+    },
     data() {
         return {
-            titleEdit: false,
-            contentEdit: false,
             contentEditor: null,
-            newTitle: null,
+            draftTitle: this.note.title,
+            saveState: "saved",
+            saveTimer: null,
+            saveQueue: Promise.resolve(),
+            editorVersion: 0,
+            editorError: null,
             editorOptions: {
-                placeholder: 'Start Writing Content...',
-                // toolbar: [
-                //     'heading', '|', 'bold', 'italic', 'link', '|', 'bulletedList', 'numberedList', 
-                //     '|', 'blockQuote', 'imageUpload', 'insertTable', 'mediaEmbed'
-                // ],
-                // table: {
-                //     contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells']
-                // },
+                placeholder: "Dear diary, ...",
                 image: {
-                    toolbar: ['imageTextAlternative', '|', 'imageStyle:alignLeft', 'imageStyle:full', 'imageStyle:alignRight'],
-                    styles: ['full', 'alignLeft', 'alignRight']
+                    toolbar: ["imageTextAlternative", "|", "imageStyle:alignLeft", "imageStyle:full", "imageStyle:alignRight"],
+                    styles: ["full", "alignLeft", "alignRight"]
                 },
-                mediaEmbed: { 
-                    previewsInData: true 
+                mediaEmbed: {
+                    previewsInData: true
                 },
                 simpleUpload: {
-                    // The URL that the images are uploaded to.
-                    uploadUrl: '/upload',
-
-                    // Headers sent along with the XMLHttpRequest to the upload server.
+                    uploadUrl: "/upload",
                     headers: {
-                        'X-CSRF-TOKEN': window.csrf
+                        "X-CSRF-TOKEN": window.csrf
                     }
                 }
             }
         };
     },
+    computed: {
+        saveLabel() {
+            if (this.saveState === "saving") return "Saving your words...";
+            if (this.saveState === "unsaved") return "Changes not saved yet";
+            if (this.saveState === "error") return "Couldn't save. Try again.";
+            return "Your words are saved";
+        }
+    },
     watch: {
-        note: {
-            handler: function(note) {
-                this.newTitle = this.note ? this.note.title : null;
-                this.closeTitleEdit();
-                this.destroyContentEditor();
-            }
+        note(note, previousNote) {
+            if (previousNote) this.flushPending(previousNote);
+            this.draftTitle = note ? note.title : "";
+            this.saveState = "saved";
+            this.editorError = null;
+            this.initializeEditor(note);
         }
     },
     methods: {
-        editTitle() {
-            this.titleEdit = true;
-            this.$nextTick(() =>
-                document.getElementById("note-content-title").focus()
+        scheduleSave() {
+            if (!this.note) return;
+
+            this.saveState = "unsaved";
+            clearTimeout(this.saveTimer);
+            this.saveTimer = setTimeout(() => {
+                this.saveNow();
+            }, 900);
+        },
+        saveNow() {
+            clearTimeout(this.saveTimer);
+            this.saveTimer = null;
+            if (!this.note) return Promise.resolve();
+
+            return this.persistNote(
+                this.note,
+                this.draftTitle,
+                this.contentEditor ? this.contentEditor.getData() : (this.note.content || "")
             );
         },
-        createContentEditor() {
-            if (!this.contentEditor) {
-                this.contentEdit = true;
+        flushPending(note) {
+            if (this.saveTimer) {
+                clearTimeout(this.saveTimer);
+                this.saveTimer = null;
+            }
 
-                BalloonEditor.create(document.querySelector("#editor"), this.editorOptions)
-                    .then(editor => {
-                        this.contentEditor = editor;
-                    })
-                    .catch(error => {
-                        console.error(error);
-                    })
-                    .finally(() => {
-                        this.contentEditor.editing.view.focus();
-                    });
+            if (this.saveState === "unsaved") {
+                return this.persistNote(
+                    note,
+                    this.draftTitle,
+                    this.contentEditor ? this.contentEditor.getData() : (note.content || "")
+                );
             }
         },
-        destroyContentEditor() {
-            if (this.contentEditor) {
-                this.contentEditor
-                    .destroy()
-                    .catch(error => {
-                        console.log(error);
-                    })
-                    .finally(() => {
-                        this.contentEdit = false;
-                        this.contentEditor = null;
-                        this.$refs["content"].innerHTML = this.note ? this.note.content : null;
+        persistNote(note, title, content) {
+            const entryTitle = (title || "").trim() || note.date;
+            this.saveState = "saving";
+
+            const request = this.saveQueue
+                .catch(() => {})
+                .then(() => axios.patch(`/note/${note.id}`, {
+                    title: entryTitle,
+                    content: content
+                }));
+
+            this.saveQueue = request
+                .then(() => {
+                    this.$emit("updated", {
+                        id: note.id,
+                        title: entryTitle,
+                        content: content
                     });
+                    if (this.note && this.note.id === note.id) {
+                        this.draftTitle = entryTitle;
+                        this.saveState = "saved";
+                    }
+                })
+                .catch(error => {
+                    console.error(error);
+                    if (this.note && this.note.id === note.id) {
+                        this.saveState = "error";
+                    }
+                });
+
+            return this.saveQueue;
+        },
+        async initializeEditor(note) {
+            const version = ++this.editorVersion;
+            const previousEditor = this.contentEditor;
+            this.contentEditor = null;
+
+            if (previousEditor) {
+                try {
+                    await previousEditor.destroy();
+                } catch (error) {
+                    console.error(error);
+                }
             }
-        },
-        closeTitleEdit() {
-            this.titleEdit = false;
-            this.newTitle = this.note ? this.note.title : null;
-        },
-        updateNoteTitle() {
-            if (this.newTitle == this.note.title) return this.closeTitleEdit();
 
-            axios
-                .patch(`/note/${this.note.id}`, { title: this.newTitle })
-                .then(response => {
-                    this.note.title = this.newTitle;
-                })
-                .catch(error => {
-                    console.log(error);
-                })
-                .finally(() => {
-                    this.closeTitleEdit();
-                });
-        },
-        updateNoteContent(e) {
-            let contentData = this.contentEditor.getData();
+            if (!note || version !== this.editorVersion || !this.$refs.content) return;
 
-            if (contentData == this.note.content)
-                return this.destroyContentEditor();
+            this.$refs.content.innerHTML = note.content || "";
+            try {
+                const editor = await BalloonEditor.create(this.$refs.content, this.editorOptions);
+                if (version !== this.editorVersion || !this.note || this.note.id !== note.id) {
+                    await editor.destroy();
+                    return;
+                }
 
-            axios
-                .patch(`/note/${this.note.id}`, { content: contentData })
-                .then(response => {
-                    if(contentData) this.note.content = contentData;
-                })
-                .catch(error => {
-                    console.log(error);
-                })
-                .finally(() => {
-                    this.destroyContentEditor();
-                });
+                this.contentEditor = editor;
+                editor.model.document.on("change:data", this.scheduleSave);
+            } catch (error) {
+                console.error(error);
+                if (version === this.editorVersion) {
+                    this.editorError = "The writing area couldn't be opened. Please refresh and try again.";
+                }
+            }
         },
         deleteNote() {
+            if (!window.confirm("Delete this diary entry? This cannot be undone.")) return;
+
             axios
                 .delete(`/note/${this.note.id}`)
-                .then(response => {
+                .then(() => {
                     this.$emit("deleted");
                 })
                 .catch(error => {
-                    console.log(error);
+                    console.error(error);
+                    this.editorError = "This entry couldn't be deleted. Please try again.";
                 });
         }
+    },
+    mounted() {
+        this.initializeEditor(this.note);
+    },
+    beforeDestroy() {
+        this.editorVersion += 1;
+        this.flushPending(this.note);
+        clearTimeout(this.saveTimer);
+        if (this.contentEditor) this.contentEditor.destroy();
     }
 };
 </script>

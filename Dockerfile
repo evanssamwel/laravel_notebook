@@ -1,4 +1,4 @@
-FROM php:8.0-cli-alpine
+FROM php:7.4-cli-alpine3.15
 
 RUN apk add --no-cache git unzip sqlite-dev libzip-dev $PHPIZE_DEPS \
     && docker-php-ext-install pdo_sqlite zip

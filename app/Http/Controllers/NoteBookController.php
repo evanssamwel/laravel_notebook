@@ -67,7 +67,9 @@ class NoteBookController extends Controller
      */
     public function show(NoteBook $notebook)
     {
-        $notes = $notebook->notes()->get();
+        abort_unless((int) $notebook->user_id === (int) auth()->id(), 404);
+
+        $notes = $notebook->notes()->latest()->get();
 
         return response()->json($notes, 200);
     }
@@ -81,9 +83,13 @@ class NoteBookController extends Controller
      */
     public function update(Request $request, NoteBook $notebook)
     {
+        abort_unless((int) $notebook->user_id === (int) auth()->id(), 404);
+
         $v = validator($request->all(), ['title' => 'required']);
 
-        if($v->fails()) return response()->json($v->errors()->all(), 422);
+        if ($v->fails()) {
+            return response()->json($v->errors()->all(), 422);
+        }
 
         $notebook->update([
             'user_id' => auth()->id(),
@@ -124,6 +130,8 @@ class NoteBookController extends Controller
      */
     public function destroy(NoteBook $notebook)
     {
+        abort_unless((int) $notebook->user_id === (int) auth()->id(), 404);
+
         $notebook->delete();
 
         return response()->json(true, 200);

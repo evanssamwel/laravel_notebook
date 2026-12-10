@@ -20,7 +20,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::resource('notebook', 'NotebookController');
+Route::resource('notebook', 'NoteBookController');
 
 Route::resource('note', 'NoteController')->only(['store', 'update', 'destroy']);
 

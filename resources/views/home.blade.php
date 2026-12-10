@@ -1,19 +1,21 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="container-fluid">
-        <div class="row justify-content-center">
-            <div class="col-12 mb-4 d-flex align-items-center justify-content-between">
-                <h4 class="m-0 text-muted font-weight-bold">
-                    {{ auth()->user()->notebook_name }}
-                </h4>
-
-                <a href="{{  route('notebook.create') }}" class="btn btn-outline-primary">
-                    <i class="ti-pencil-alt"></i> Create New Notebook
-                </a>
+    <div class="container-fluid diary-dashboard">
+        <header class="diary-heading">
+            <div>
+                <p class="diary-eyebrow">YOUR PRIVATE JOURNAL</p>
+                <h1>A little space for your life</h1>
+                <p class="diary-intro">Keep the moments, thoughts, and small details you want to remember.</p>
             </div>
+            <div class="diary-today">
+                <span>Today</span>
+                <time>{{ now()->format('l, F j, Y') }}</time>
+            </div>
+        </header>
+
+        <div class="diary-workspace">
+            <notebooks></notebooks>
         </div>
     </div>
-
-    <notebooks></notebooks>
 @endsection

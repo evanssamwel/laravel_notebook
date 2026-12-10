@@ -6,7 +6,7 @@
             <div class="col-12">
                 <div class="card">
                     <div class="card-header">
-                        Add New Notebook
+                        Start a new journal
 
                         <a href="{{ url()->previous() }}" class="btn btn-outline-primary float-right btn-sm">
                             Go Back
@@ -18,9 +18,9 @@
                             @csrf
 
                             <div class="form-group">
-                                <label for="">Notebook Title</label>
+                                <label for="title">Journal name</label>
                                 <input type="text" class="form-control @error('title') is-invalid @endif" name="title"
-                                    required placeholder="Enter the name of the Notebook">
+                                    id="title" required placeholder="For example, Daily diary or Travel journal">
 
                                 @error('title')
                                     <div class="invalid-feedback">
@@ -29,7 +29,7 @@
                                 @enderror
                             </div>
 
-                            <button class="btn btn-primary float-right" type="submit">Submit Notebook</button>
+                            <button class="btn btn-primary float-right" type="submit">Create journal</button>
 
                         </form>
                     </div>
