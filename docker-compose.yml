@@ -7,7 +7,6 @@ services:
       - .env:/var/www/html/.env
       - database:/var/lib/laravel-notebook
     environment:
-      APP_KEY: base64:hDcAqjOpt/A0iudoz1zBd7cq9gWGGWgNXVFKjlXaZCI=
       APP_ENV: local
       APP_DEBUG: "true"
       APP_URL: http://localhost:8080

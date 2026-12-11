@@ -13,7 +13,14 @@ The app currently runs in Docker with Laravel 7, PHP 7.4, and SQLite. It is inte
 
 ## Run locally
 
-Start the app and apply database migrations:
+On first use, create a local environment file and generate its application key:
+
+```sh
+cp -n .env.example .env
+docker compose run --build --rm app php artisan key:generate
+```
+
+Keep `.env` private and do not regenerate its key on an existing installation. If an existing installation used the key previously committed in Compose, rotate it once with `docker compose run --build --rm app php artisan key:generate --force`. Rotation invalidates encrypted cookies and sessions. Start the app and apply database migrations:
 
 ```sh
 docker compose up --build
