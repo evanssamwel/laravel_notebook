@@ -6,6 +6,7 @@ use App\Casts\SafeEncryptedString;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -32,6 +33,8 @@ class Note extends Model
         'entry_date',
         'mood',
         'tags',
+        'is_pinned',
+        'photos',
     ];
 
     protected $hidden = [
@@ -55,6 +58,8 @@ class Note extends Model
             'content' => SafeEncryptedString::class,
             'entry_date' => 'date:Y-m-d',
             'tags' => 'array',
+            'is_pinned' => 'boolean',
+            'photos' => 'array',
             'deleted_at' => 'datetime',
         ];
     }
@@ -118,5 +123,10 @@ class Note extends Model
     public function notebook(): BelongsTo
     {
         return $this->belongsTo(NoteBook::class, 'note_book_id');
+    }
+
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(NoteRevision::class)->orderByDesc('created_at')->orderByDesc('id');
     }
 }

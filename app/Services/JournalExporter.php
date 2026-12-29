@@ -23,7 +23,7 @@ class JournalExporter
         foreach ($notes as $note) {
             $lines[] = '---';
             $lines[] = '';
-            $lines[] = '## '.$note->title;
+            $lines[] = '## '.($note->is_pinned ? '★ ' : '').$note->title;
             $lines[] = '';
 
             $meta = ['**Date:** '.$note->date];
@@ -39,6 +39,17 @@ class JournalExporter
             $body = $this->htmlToMarkdown((string) $note->content);
             if ($body !== '') {
                 $lines[] = $body;
+                $lines[] = '';
+            }
+
+            if (is_array($note->photos) && count($note->photos) > 0) {
+                foreach ($note->photos as $photo) {
+                    if (! is_array($photo) || empty($photo['url'])) {
+                        continue;
+                    }
+                    $caption = trim((string) ($photo['caption'] ?? ''));
+                    $lines[] = '!['.$caption.']('.$photo['url'].')';
+                }
                 $lines[] = '';
             }
         }
@@ -67,6 +78,8 @@ class JournalExporter
                 'entry_date' => $note->entry_date_value,
                 'mood' => $note->mood,
                 'tags' => $note->tags ?? [],
+                'is_pinned' => (bool) $note->is_pinned,
+                'photos' => $note->photos ?? [],
                 'word_count' => $note->word_count,
                 'content_html' => $note->content ?? '',
                 'content_markdown' => $this->htmlToMarkdown((string) $note->content),

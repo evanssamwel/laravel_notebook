@@ -6,10 +6,12 @@ use App\Models\Note;
 use App\Models\NoteBook;
 use App\Services\JournalExporter;
 use App\Services\JournalImporter;
+use App\Services\JournalInsightsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -68,7 +70,12 @@ class NoteBookController extends Controller
     {
         abort_unless((int) $notebook->user_id === (int) $request->user()->id, 404);
 
+        if ($locked = $this->lockedResponseIfNeeded($notebook)) {
+            return $locked;
+        }
+
         $notes = $notebook->notes()
+            ->withCount('revisions')
             ->orderByRaw('COALESCE(entry_date, substr(created_at, 1, 10)) DESC')
             ->orderByDesc('id')
             ->get();
@@ -104,9 +111,75 @@ class NoteBookController extends Controller
         return response()->json($notes->values(), 200);
     }
 
+    public function insights(Request $request, NoteBook $notebook, JournalInsightsService $insights): JsonResponse
+    {
+        abort_unless((int) $notebook->user_id === (int) $request->user()->id, 404);
+
+        if ($locked = $this->lockedResponseIfNeeded($notebook)) {
+            return $locked;
+        }
+
+        $notes = $notebook->notes()
+            ->orderByRaw('COALESCE(entry_date, substr(created_at, 1, 10)) DESC')
+            ->orderByDesc('id')
+            ->get();
+
+        return response()->json($insights->compute($notes), 200);
+    }
+
+    public function globalSearch(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('q', ''));
+        $notebooks = $request->user()->notebooks()->get()->filter(fn (NoteBook $nb) => $nb->is_unlocked);
+
+        $results = [];
+        $needle = mb_strtolower($query);
+
+        foreach ($notebooks as $notebook) {
+            $notes = $notebook->notes()
+                ->orderByRaw('COALESCE(entry_date, substr(created_at, 1, 10)) DESC')
+                ->orderByDesc('id')
+                ->get();
+
+            foreach ($notes as $note) {
+                if ($needle !== '') {
+                    $haystack = mb_strtolower(
+                        $notebook->title.' '.$note->title.' '.strip_tags((string) $note->content).' '.implode(' ', $note->tags ?? []).' '.$note->date
+                    );
+                    if (! str_contains($haystack, $needle)) {
+                        continue;
+                    }
+                }
+
+                $results[] = [
+                    'notebook_id' => $notebook->id,
+                    'notebook_title' => $notebook->title,
+                    'note_id' => $note->id,
+                    'title' => $note->title,
+                    'date' => $note->date,
+                    'entry_date_value' => $note->entry_date_value,
+                    'mood' => $note->mood,
+                    'tags' => $note->tags ?? [],
+                    'is_pinned' => (bool) $note->is_pinned,
+                    'excerpt' => $note->excerpt,
+                ];
+
+                if (count($results) >= 25) {
+                    break 2;
+                }
+            }
+        }
+
+        return response()->json($results, 200);
+    }
+
     public function trash(Request $request, NoteBook $notebook): JsonResponse
     {
         abort_unless((int) $notebook->user_id === (int) $request->user()->id, 404);
+
+        if ($locked = $this->lockedResponseIfNeeded($notebook)) {
+            return $locked;
+        }
 
         $trashed = $notebook->notes()
             ->onlyTrashed()
@@ -120,14 +193,22 @@ class NoteBookController extends Controller
     {
         abort_unless((int) $notebook->user_id === (int) $request->user()->id, 404);
 
+        if ($locked = $this->lockedResponseIfNeeded($notebook)) {
+            return $locked;
+        }
+
         $notebook->notes()->onlyTrashed()->forceDelete();
 
         return response()->json(['emptied' => true], 200);
     }
 
-    public function export(Request $request, NoteBook $notebook, JournalExporter $exporter): Response
+    public function export(Request $request, NoteBook $notebook, JournalExporter $exporter): Response|JsonResponse
     {
         abort_unless((int) $notebook->user_id === (int) $request->user()->id, 404);
+
+        if ($locked = $this->lockedResponseIfNeeded($notebook)) {
+            return $locked;
+        }
 
         $format = strtolower((string) $request->query('format', 'markdown'));
         abort_unless(in_array($format, ['markdown', 'md', 'json'], true), 422);
@@ -155,6 +236,118 @@ class NoteBookController extends Controller
             'Content-Type' => 'text/markdown; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$slug.'-'.$dateSuffix.'.md"',
         ]);
+    }
+
+    public function printView(Request $request, NoteBook $notebook): View|RedirectResponse
+    {
+        abort_unless((int) $notebook->user_id === (int) $request->user()->id, 404);
+
+        if (! $notebook->is_unlocked) {
+            return redirect()->route('notebook.index');
+        }
+
+        $query = $notebook->notes()
+            ->orderByRaw('COALESCE(entry_date, substr(created_at, 1, 10)) ASC')
+            ->orderBy('id');
+
+        $singleNoteId = $request->query('note');
+        if ($singleNoteId) {
+            $query->where('id', (int) $singleNoteId);
+        }
+
+        $notes = $query->get();
+
+        return view('notebook.print', [
+            'notebook' => $notebook,
+            'notes' => $notes,
+            'singleMode' => (bool) $singleNoteId,
+        ]);
+    }
+
+    public function lock(Request $request, NoteBook $notebook): JsonResponse
+    {
+        abort_unless((int) $notebook->user_id === (int) $request->user()->id, 404);
+
+        if ($request->filled('passcode')) {
+            if ($notebook->is_locked && ! $notebook->is_unlocked) {
+                return response()->json(['message' => 'Unlock this journal before changing its passcode.'], 423);
+            }
+
+            $validated = $request->validate([
+                'passcode' => ['required', 'string', 'min:4', 'max:64'],
+            ]);
+
+            $notebook->update([
+                'passcode_hash' => Hash::make($validated['passcode']),
+            ]);
+
+            $this->markSessionUnlocked($request, $notebook->id);
+
+            return response()->json([
+                'is_locked' => true,
+                'is_unlocked' => true,
+            ], 200);
+        }
+
+        if (! $notebook->is_locked) {
+            return response()->json(['message' => 'Set a passcode first to lock this journal.'], 422);
+        }
+
+        $this->markSessionLocked($request, $notebook->id);
+
+        return response()->json([
+            'is_locked' => true,
+            'is_unlocked' => false,
+        ], 200);
+    }
+
+    public function unlock(Request $request, NoteBook $notebook): JsonResponse
+    {
+        abort_unless((int) $notebook->user_id === (int) $request->user()->id, 404);
+
+        $validated = $request->validate([
+            'passcode' => ['required', 'string'],
+        ]);
+
+        if (! $notebook->is_locked) {
+            return response()->json(['is_locked' => false, 'is_unlocked' => true], 200);
+        }
+
+        if (! Hash::check($validated['passcode'], (string) $notebook->passcode_hash)) {
+            return response()->json(['message' => 'Incorrect passcode. Please try again.'], 422);
+        }
+
+        $this->markSessionUnlocked($request, $notebook->id);
+
+        return response()->json([
+            'is_locked' => true,
+            'is_unlocked' => true,
+        ], 200);
+    }
+
+    public function removeLock(Request $request, NoteBook $notebook): JsonResponse
+    {
+        abort_unless((int) $notebook->user_id === (int) $request->user()->id, 404);
+
+        if (! $notebook->is_locked) {
+            return response()->json(['is_locked' => false, 'is_unlocked' => true], 200);
+        }
+
+        $validated = $request->validate([
+            'passcode' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check($validated['passcode'], (string) $notebook->passcode_hash)) {
+            return response()->json(['message' => 'Incorrect passcode.'], 422);
+        }
+
+        $notebook->update(['passcode_hash' => null]);
+        $this->markSessionLocked($request, $notebook->id);
+
+        return response()->json([
+            'is_locked' => false,
+            'is_unlocked' => true,
+        ], 200);
     }
 
     public function update(Request $request, NoteBook $notebook): JsonResponse
@@ -236,5 +429,33 @@ class NoteBookController extends Controller
             'notebook' => $result['notebook'],
             'imported_count' => $result['imported_count'],
         ], 201);
+    }
+
+    private function lockedResponseIfNeeded(NoteBook $notebook): ?JsonResponse
+    {
+        if (! $notebook->is_unlocked) {
+            return response()->json([
+                'locked' => true,
+                'message' => 'This journal is locked. Enter its passcode to view entries.',
+            ], 423);
+        }
+
+        return null;
+    }
+
+    private function markSessionUnlocked(Request $request, int $notebookId): void
+    {
+        $unlocked = array_map('intval', (array) $request->session()->get('unlocked_notebooks', []));
+        if (! in_array($notebookId, $unlocked, true)) {
+            $unlocked[] = $notebookId;
+        }
+        $request->session()->put('unlocked_notebooks', $unlocked);
+    }
+
+    private function markSessionLocked(Request $request, int $notebookId): void
+    {
+        $unlocked = array_map('intval', (array) $request->session()->get('unlocked_notebooks', []));
+        $unlocked = array_values(array_filter($unlocked, fn (int $id) => $id !== $notebookId));
+        $request->session()->put('unlocked_notebooks', $unlocked);
     }
 }

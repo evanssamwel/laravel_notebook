@@ -38,13 +38,20 @@ class NoteBook extends Model
         'title',
         'paper_color',
         'font_family',
+        'passcode_hash',
     ];
 
     protected $hidden = [
         'user_id',
+        'passcode_hash',
         'created_at',
         'updated_at',
         'deleted_at',
+    ];
+
+    protected $appends = [
+        'is_locked',
+        'is_unlocked',
     ];
 
     protected static function booted(): void
@@ -60,6 +67,26 @@ class NoteBook extends Model
         static::restoring(function (NoteBook $notebook) {
             $notebook->notes()->onlyTrashed()->restore();
         });
+    }
+
+    public function getIsLockedAttribute(): bool
+    {
+        return is_string($this->passcode_hash) && $this->passcode_hash !== '';
+    }
+
+    public function getIsUnlockedAttribute(): bool
+    {
+        if (! $this->is_locked) {
+            return true;
+        }
+
+        if (! app()->bound('session.store')) {
+            return false;
+        }
+
+        $unlocked = session()->get('unlocked_notebooks', []);
+
+        return in_array((int) $this->id, array_map('intval', is_array($unlocked) ? $unlocked : []), true);
     }
 
     public function user(): BelongsTo
