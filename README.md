@@ -15,6 +15,8 @@ A quiet, private journaling web app built with **PHP 8.3**, **Laravel 12**, **Vu
 - **Automatic Entry Version History**: lightweight encrypted revision snapshots with preview and one-click restore.
 - **Custom Paper & Fonts**: 7 paper tones (*Linen, Rosewater, Sage, Ocean, Lavender, Warm Sand, Midnight*) and 3 fonts (*Classic, Simple, Typewriter*), plus **Focus Mode** (`Ctrl/Cmd+Shift+F`), live word count, and unsaved-change protection.
 - **Trash, Export, JSON Import, Full ZIP Archive & Print as Book**: soft-delete Trash with restore, **Markdown (`.md`)** & **JSON (`.json`)** export, one-click **JSON backup import**, **Full-account offline `.zip` archive** (bundling all unlocked journals + all photos & voice memos), and a **Print / Save as PDF** book edition.
+- **Evening Desk Mode & Daily Habit Indicator**: app-wide `☀️ / 🌙` Day/Evening dark desk toggle with instant zero-flash theme persistence, plus a live *"Written today ✓"* / *"Start today's entry"* daily habit indicator.
+- **Account & Privacy Settings** (`/account`): update your profile name/email, change your password, view overall account statistics, and download your full offline ZIP archive from one page.
 - **Privacy & Security**: strict DOM allowlist HTML sanitization, validated image uploads persisted in a Docker volume, and **AES-256 encryption at rest** for diary content & revisions in SQLite.
 
 ## Keyboard Shortcuts
