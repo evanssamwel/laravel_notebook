@@ -196,7 +196,12 @@
 
         @forelse ($notes as $note)
             <article class="book-entry">
-                <p class="entry-date">{{ $note->date }}@if($note->is_pinned) · ★ Pinned @endif</p>
+                <p class="entry-date">
+                    {{ $note->date }}
+                    @if($note->location) · {{ $note->location }} @endif
+                    @if($note->weather) · {{ $note->weather }} @endif
+                    @if($note->is_pinned) · ★ Pinned @endif
+                </p>
                 <h2>{{ $note->title }}</h2>
 
                 @if ($note->mood || (is_array($note->tags) && count($note->tags)))

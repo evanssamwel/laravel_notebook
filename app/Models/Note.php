@@ -31,10 +31,13 @@ class Note extends Model
         'title',
         'content',
         'entry_date',
+        'location',
+        'weather',
         'mood',
         'tags',
         'is_pinned',
         'photos',
+        'voice_memos',
     ];
 
     protected $hidden = [
@@ -60,6 +63,7 @@ class Note extends Model
             'tags' => 'array',
             'is_pinned' => 'boolean',
             'photos' => 'array',
+            'voice_memos' => 'array',
             'deleted_at' => 'datetime',
         ];
     }

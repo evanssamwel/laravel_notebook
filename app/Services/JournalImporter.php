@@ -42,17 +42,33 @@ class JournalImporter
             ? $journalMeta['font_family']
             : 'serif';
 
-        $hasRichColumns = Schema::hasColumn('notes', 'is_pinned') && Schema::hasColumn('notes', 'photos');
+        $coverColor = in_array($journalMeta['cover_color'] ?? '', NoteBook::COVER_COLORS, true)
+            ? $journalMeta['cover_color']
+            : 'walnut';
 
-        return DB::transaction(function () use ($user, $baseTitle, $paperColor, $fontFamily, $entries, $hasRichColumns) {
+        $coverTexture = in_array($journalMeta['cover_texture'] ?? '', NoteBook::COVER_TEXTURES, true)
+            ? $journalMeta['cover_texture']
+            : 'linen';
+
+        $hasRichColumns = Schema::hasColumn('notes', 'is_pinned') && Schema::hasColumn('notes', 'photos');
+        $hasStampColumns = Schema::hasColumn('notes', 'location') && Schema::hasColumn('notes', 'weather');
+
+        return DB::transaction(function () use ($user, $baseTitle, $paperColor, $fontFamily, $coverColor, $coverTexture, $entries, $hasRichColumns, $hasStampColumns) {
             $uniqueTitle = $this->resolveUniqueTitle($user, $baseTitle);
 
-            $notebook = NoteBook::create([
+            $notebookData = [
                 'user_id' => $user->id,
                 'title' => $uniqueTitle,
                 'paper_color' => $paperColor,
                 'font_family' => $fontFamily,
-            ]);
+            ];
+
+            if (Schema::hasColumn('note_books', 'cover_color')) {
+                $notebookData['cover_color'] = $coverColor;
+                $notebookData['cover_texture'] = $coverTexture;
+            }
+
+            $notebook = NoteBook::create($notebookData);
 
             $importedCount = 0;
 
@@ -89,6 +105,13 @@ class JournalImporter
                 if ($hasRichColumns) {
                     $attributes['is_pinned'] = (bool) ($item['is_pinned'] ?? false);
                     $attributes['photos'] = $this->sanitizePhotos($item['photos'] ?? []);
+                }
+
+                if ($hasStampColumns) {
+                    $loc = trim((string) ($item['location'] ?? ''));
+                    $w = trim((string) ($item['weather'] ?? ''));
+                    $attributes['location'] = $loc !== '' ? mb_substr($loc, 0, 120) : null;
+                    $attributes['weather'] = $w !== '' ? mb_substr($w, 0, 80) : null;
                 }
 
                 Note::create($attributes);
