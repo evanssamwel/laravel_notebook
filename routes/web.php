@@ -52,5 +52,9 @@ Route::middleware('auth')->group(function () {
     Route::patch('/note/{note}/photos/{photoId}', [NoteController::class, 'updatePhoto'])->name('note.photos.update');
     Route::delete('/note/{note}/photos/{photoId}', [NoteController::class, 'deletePhoto'])->name('note.photos.destroy');
 
+    Route::post('/note/{note}/voice-memos', [NoteController::class, 'addVoiceMemo'])->name('note.voice.store');
+    Route::patch('/note/{note}/voice-memos/{memoId}', [NoteController::class, 'updateVoiceMemo'])->name('note.voice.update');
+    Route::delete('/note/{note}/voice-memos/{memoId}', [NoteController::class, 'deleteVoiceMemo'])->name('note.voice.destroy');
+
     Route::post('/upload', [NoteBookController::class, 'upload'])->name('upload');
 });

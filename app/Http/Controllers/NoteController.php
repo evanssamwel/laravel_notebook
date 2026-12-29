@@ -290,6 +290,105 @@ class NoteController extends Controller
         return response()->json(['photos' => $remaining], 200);
     }
 
+    public function addVoiceMemo(Request $request, Note $note): JsonResponse
+    {
+        $notebook = $note->notebook()->where('user_id', $request->user()->id)->first();
+        abort_unless($notebook !== null, 404);
+
+        if (! $notebook->is_unlocked) {
+            return response()->json(['locked' => true, 'message' => 'This journal is locked.'], 423);
+        }
+
+        $validated = $request->validate([
+            'audio' => [
+                'required',
+                'file',
+                'max:15360',
+                'mimetypes:audio/webm,video/webm,audio/ogg,application/ogg,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/aac',
+            ],
+            'title' => ['nullable', 'string', 'max:120'],
+            'duration' => ['nullable', 'numeric', 'min:0', 'max:3600'],
+        ]);
+
+        $memos = is_array($note->voice_memos) ? $note->voice_memos : [];
+        if (count($memos) >= 12) {
+            return response()->json(['message' => 'You can attach up to 12 voice memos per entry.'], 422);
+        }
+
+        $ext = strtolower((string) $validated['audio']->getClientOriginalExtension());
+        if (! in_array($ext, ['webm', 'ogg', 'oga', 'mp3', 'wav', 'm4a', 'mp4', 'aac'], true)) {
+            $ext = 'webm';
+        }
+
+        $filename = Str::uuid()->toString().'.'.$ext;
+        $path = $validated['audio']->storeAs('uploads/'.$request->user()->id.'/voice', $filename, 'public');
+
+        $memoItem = [
+            'id' => (string) Str::uuid(),
+            'url' => '/storage/'.$path,
+            'title' => trim((string) ($validated['title'] ?? '')) ?: 'Voice reflection '.(count($memos) + 1),
+            'duration' => isset($validated['duration']) ? (int) round((float) $validated['duration']) : null,
+            'created_at' => now()->format('h:ia'),
+        ];
+
+        $memos[] = $memoItem;
+        $note->update(['voice_memos' => $memos]);
+
+        return response()->json([
+            'memo' => $memoItem,
+            'voice_memos' => $memos,
+        ], 201);
+    }
+
+    public function updateVoiceMemo(Request $request, Note $note, string $memoId): JsonResponse
+    {
+        $notebook = $note->notebook()->where('user_id', $request->user()->id)->first();
+        abort_unless($notebook !== null, 404);
+
+        if (! $notebook->is_unlocked) {
+            return response()->json(['locked' => true, 'message' => 'This journal is locked.'], 423);
+        }
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+        ]);
+
+        $memos = is_array($note->voice_memos) ? $note->voice_memos : [];
+        $found = false;
+
+        foreach ($memos as &$memo) {
+            if (($memo['id'] ?? null) === $memoId) {
+                $memo['title'] = trim($validated['title']);
+                $found = true;
+                break;
+            }
+        }
+        unset($memo);
+
+        abort_unless($found, 404);
+
+        $note->update(['voice_memos' => $memos]);
+
+        return response()->json(['voice_memos' => $memos], 200);
+    }
+
+    public function deleteVoiceMemo(Request $request, Note $note, string $memoId): JsonResponse
+    {
+        $notebook = $note->notebook()->where('user_id', $request->user()->id)->first();
+        abort_unless($notebook !== null, 404);
+
+        if (! $notebook->is_unlocked) {
+            return response()->json(['locked' => true, 'message' => 'This journal is locked.'], 423);
+        }
+
+        $memos = is_array($note->voice_memos) ? $note->voice_memos : [];
+        $remaining = array_values(array_filter($memos, fn ($memo) => ($memo['id'] ?? null) !== $memoId));
+
+        $note->update(['voice_memos' => $remaining]);
+
+        return response()->json(['voice_memos' => $remaining], 200);
+    }
+
     private function maybeCaptureRevision(Note $note, string $newTitle, ?string $newContent): void
     {
         $oldContent = (string) ($note->content ?? '');
