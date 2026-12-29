@@ -21,6 +21,10 @@
                                 @click="!readMode && openDatePicker()"
                             >
                                 {{ displayDate }} <span aria-hidden="true">·</span> {{ note.time }}
+                                <template v-if="readMode && (draftLocation || draftWeather)">
+                                    <template v-if="draftLocation"> <span aria-hidden="true">·</span> {{ draftLocation }}</template>
+                                    <template v-if="draftWeather"> <span aria-hidden="true">·</span> {{ draftWeather }}</template>
+                                </template>
                             </time>
                             <input
                                 v-else
@@ -120,6 +124,44 @@
                 />
 
                 <div class="entry-metadata-bar">
+                    <div class="stamp-bar">
+                        <label class="stamp-field">
+                            <span class="stamp-icon" aria-hidden="true">📍</span>
+                            <input
+                                v-model="draftLocation"
+                                type="text"
+                                maxlength="120"
+                                class="stamp-input"
+                                placeholder="Location (e.g. Nairobi)"
+                                aria-label="Entry location"
+                                @input="scheduleSave"
+                                @blur="saveNow"
+                            />
+                        </label>
+                        <label class="stamp-field">
+                            <span class="stamp-icon" aria-hidden="true">🌤</span>
+                            <input
+                                v-model="draftWeather"
+                                type="text"
+                                maxlength="80"
+                                class="stamp-input"
+                                placeholder="Weather (e.g. 21°C · Clear evening)"
+                                aria-label="Entry weather"
+                                @input="scheduleSave"
+                                @blur="saveNow"
+                            />
+                        </label>
+                        <button
+                            type="button"
+                            class="stamp-detect-btn"
+                            :disabled="detectingStamp"
+                            title="Detect current city and weather"
+                            @click="autoDetectStamp"
+                        >
+                            {{ detectingStamp ? 'Detecting…' : 'Auto-stamp' }}
+                        </button>
+                    </div>
+
                     <div class="mood-selector" role="group" aria-label="Entry mood">
                         <button
                             v-for="mood in moods"
@@ -316,6 +358,14 @@
             @updated="onPhotosUpdated"
         ></polaroid-board>
 
+        <!-- Voice Memos -->
+        <voice-memo-recorder
+            :note-id="note.id"
+            :memos="draftVoiceMemos"
+            :read-mode="readMode"
+            @updated="onVoiceMemosUpdated"
+        ></voice-memo-recorder>
+
         <div v-if="editorError" class="diary-error" role="alert">{{ editorError }}</div>
 
         <!-- Book Page Flip Bar in Read Mode -->
@@ -398,6 +448,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import PolaroidBoard from './PolaroidBoard.vue';
+import VoiceMemoRecorder from './VoiceMemoRecorder.vue';
 import { MOODS, getMoodMeta } from '../moods';
 import { ENTRY_TEMPLATES, WRITING_PROMPTS } from '../templates';
 
@@ -406,6 +457,7 @@ export default {
     components: {
         EditorContent,
         'polaroid-board': PolaroidBoard,
+        'voice-memo-recorder': VoiceMemoRecorder,
     },
     props: {
         note: {
@@ -465,13 +517,17 @@ export default {
             templates: ENTRY_TEMPLATES,
             draftTitle: this.note.title || '',
             draftEntryDate: this.note.entry_date_value || '',
+            draftLocation: this.note.location || '',
+            draftWeather: this.note.weather || '',
             draftMood: this.note.mood || null,
             draftTags: Array.isArray(this.note.tags) ? [...this.note.tags] : [],
             draftPinned: Boolean(this.note.is_pinned),
             draftPhotos: Array.isArray(this.note.photos) ? [...this.note.photos] : [],
+            draftVoiceMemos: Array.isArray(this.note.voice_memos) ? [...this.note.voice_memos] : [],
             draftContent: this.note.content || '',
             tagInput: '',
             editingDate: false,
+            detectingStamp: false,
             dismissedStarters: false,
             activePrompt: '',
             uploadingImage: false,
@@ -609,10 +665,13 @@ export default {
             this.saveTimer = null;
             this.draftTitle = note?.title || '';
             this.draftEntryDate = note?.entry_date_value || '';
+            this.draftLocation = note?.location || '';
+            this.draftWeather = note?.weather || '';
             this.draftMood = note?.mood || null;
             this.draftTags = Array.isArray(note?.tags) ? [...note.tags] : [];
             this.draftPinned = Boolean(note?.is_pinned);
             this.draftPhotos = Array.isArray(note?.photos) ? [...note.photos] : [];
+            this.draftVoiceMemos = Array.isArray(note?.voice_memos) ? [...note.voice_memos] : [];
             this.draftContent = note?.content || '';
             this.tagInput = '';
             this.editingDate = false;
@@ -681,6 +740,74 @@ export default {
                 ...this.note,
                 photos,
             });
+        },
+        onVoiceMemosUpdated(voiceMemos) {
+            this.draftVoiceMemos = voiceMemos;
+            this.$emit('updated', {
+                ...this.note,
+                voice_memos: voiceMemos,
+            });
+        },
+        autoDetectStamp() {
+            if (this.detectingStamp || typeof navigator === 'undefined' || !navigator.geolocation) {
+                this.editorError = 'Location detection is unavailable in this browser. You can type your location and weather manually.';
+                return;
+            }
+
+            this.detectingStamp = true;
+            this.editorError = null;
+
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const { latitude, longitude } = position.coords;
+                    try {
+                        const [weatherRes, geoRes] = await Promise.allSettled([
+                            fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code`),
+                            fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`),
+                        ]);
+
+                        if (weatherRes.status === 'fulfilled' && weatherRes.value.ok) {
+                            const wData = await weatherRes.value.json();
+                            const temp = Math.round(wData?.current?.temperature_2m);
+                            const code = wData?.current?.weather_code;
+                            const label = this.describeWeatherCode(code);
+                            if (!Number.isNaN(temp)) {
+                                this.draftWeather = `${temp}°C · ${label}`;
+                            }
+                        }
+
+                        if (geoRes.status === 'fulfilled' && geoRes.value.ok) {
+                            const gData = await geoRes.value.json();
+                            const addr = gData?.address || {};
+                            const city = addr.city || addr.town || addr.village || addr.county || addr.state;
+                            if (city) {
+                                this.draftLocation = city;
+                            }
+                        }
+
+                        this.saveNow();
+                    } catch (error) {
+                        console.error(error);
+                        this.editorError = "Couldn't fetch live weather right now. Feel free to type it in manually.";
+                    } finally {
+                        this.detectingStamp = false;
+                    }
+                },
+                () => {
+                    this.detectingStamp = false;
+                    this.editorError = 'Location permission was declined. You can type your location and weather manually.';
+                },
+                { timeout: 8000 }
+            );
+        },
+        describeWeatherCode(code) {
+            if (code === 0) return 'Clear skies';
+            if ([1, 2, 3].includes(code)) return 'Partly cloudy';
+            if ([45, 48].includes(code)) return 'Misty';
+            if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return 'Rainy';
+            if ([71, 73, 75, 77, 85, 86].includes(code)) return 'Snowy';
+            if ([95, 96, 99].includes(code)) return 'Thunderstorm';
+            return 'Mild';
         },
         openDatePicker() {
             this.editingDate = true;
@@ -779,6 +906,8 @@ export default {
                 title: (this.draftTitle || '').trim() || this.displayDate,
                 content: this.editor ? this.editor.getHTML() : this.draftContent,
                 entry_date: this.draftEntryDate || this.note.entry_date_value,
+                location: this.draftLocation || null,
+                weather: this.draftWeather || null,
                 mood: this.draftMood,
                 tags: [...this.draftTags],
                 is_pinned: this.draftPinned,
@@ -794,6 +923,8 @@ export default {
                     title: (this.draftTitle || '').trim() || this.displayDate,
                     content: this.editor ? this.editor.getHTML() : this.draftContent,
                     entry_date: this.draftEntryDate || this.note?.entry_date_value,
+                    location: this.draftLocation || null,
+                    weather: this.draftWeather || null,
                     mood: this.draftMood,
                     tags: [...this.draftTags],
                     is_pinned: this.draftPinned,

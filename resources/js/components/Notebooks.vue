@@ -1,21 +1,42 @@
 <template>
-    <div class="journal-layout" :class="{ 'is-focus-mode': focusMode }">
+    <bookshelf-view
+        v-if="showBookshelf"
+        :notebooks="notebooks"
+        :active-notebook-id="activeNotebook ? activeNotebook.id : null"
+        :submitting="submittingJournal"
+        @open-journal="openFromShelf"
+        @close-shelf="showBookshelf = false"
+        @create-journal="createJournalFromShelf"
+    ></bookshelf-view>
+
+    <div v-else class="journal-layout" :class="{ 'is-focus-mode': focusMode }">
         <aside v-show="!focusMode" class="journal-sidebar">
             <div class="journal-sidebar-heading">
                 <div>
                     <p class="diary-eyebrow">YOUR COLLECTION</p>
                     <h2>Journals</h2>
                 </div>
-                <button
-                    type="button"
-                    class="journal-add"
-                    :aria-expanded="creatingJournal"
-                    aria-label="Create a journal"
-                    title="Create a journal"
-                    @click="toggleCreateJournal"
-                >
-                    {{ creatingJournal ? '×' : '+' }}
-                </button>
+                <div class="sidebar-heading-btns">
+                    <button
+                        type="button"
+                        class="journal-add journal-shelf-btn"
+                        aria-label="Open Bookshelf view"
+                        title="Bookshelf view"
+                        @click="showBookshelf = true"
+                    >
+                        <i class="ti-layout-grid2"></i>
+                    </button>
+                    <button
+                        type="button"
+                        class="journal-add"
+                        :aria-expanded="creatingJournal"
+                        aria-label="Create a journal"
+                        title="Create a journal"
+                        @click="toggleCreateJournal"
+                    >
+                        {{ creatingJournal ? '×' : '+' }}
+                    </button>
+                </div>
             </div>
 
             <button
@@ -74,6 +95,11 @@
                     :class="{ 'is-active': activeNotebook && activeNotebook.id === notebook.id }"
                 >
                     <button type="button" class="journal-select" @click="change(notebook)">
+                        <span
+                            class="journal-cover-pip"
+                            :class="'cover-dot-' + (notebook.cover_color || 'walnut')"
+                            aria-hidden="true"
+                        ></span>
                         <span class="journal-book-icon">
                             <i :class="notebook.is_locked ? (notebook.is_unlocked ? 'ti-unlock' : 'ti-lock') : 'ti-book'"></i>
                         </span>
@@ -114,6 +140,10 @@
             </div>
 
             <div class="sidebar-footer">
+                <a href="/account/export-zip" class="sidebar-import-btn sidebar-zip-btn">
+                    <i class="ti-zip"></i>
+                    Download full archive (.zip)
+                </a>
                 <button
                     type="button"
                     class="sidebar-import-btn"
@@ -174,12 +204,14 @@
 <script>
 import Notes from './Notes.vue';
 import CommandPalette from './CommandPalette.vue';
+import BookshelfView from './BookshelfView.vue';
 
 export default {
     name: 'Notebooks',
     components: {
         notes: Notes,
         'command-palette': CommandPalette,
+        'bookshelf-view': BookshelfView,
     },
     data() {
         return {
@@ -192,6 +224,7 @@ export default {
             submittingJournal: false,
             importingBackup: false,
             importSuccess: null,
+            showBookshelf: false,
             focusMode: false,
             readMode: false,
             showCommandPalette: false,
@@ -340,16 +373,25 @@ export default {
             const title = this.newJournalTitle.trim();
             if (!title || this.submittingJournal) return;
 
+            this.submitNewJournal({ title });
+        },
+        createJournalFromShelf(payload) {
+            this.submitNewJournal(payload, true);
+        },
+        submitNewJournal(payload, closeShelfAfter = false) {
+            if (!payload.title || this.submittingJournal) return;
+
             this.submittingJournal = true;
             this.errorMessage = null;
 
             window.axios
-                .post('/notebook', { title })
+                .post('/notebook', payload)
                 .then((response) => {
                     const created = response.data;
                     this.notebooks.unshift(created);
                     this.activeNotebook = created;
                     this.cancelCreateJournal();
+                    if (closeShelfAfter) this.showBookshelf = false;
                 })
                 .catch((error) => {
                     const msg = error?.response?.data?.errors?.title?.[0];
@@ -359,6 +401,10 @@ export default {
                 .finally(() => {
                     this.submittingJournal = false;
                 });
+        },
+        openFromShelf(notebook) {
+            this.activeNotebook = notebook;
+            this.showBookshelf = false;
         },
         edit(notebook) {
             this.activeNoteBookEdit = notebook;
