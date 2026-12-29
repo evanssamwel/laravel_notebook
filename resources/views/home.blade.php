@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="container-fluid diary-dashboard">
+    <div class="diary-dashboard">
         <header class="diary-heading">
             <div>
                 <p class="diary-eyebrow">YOUR PRIVATE JOURNAL</p>
@@ -15,7 +15,7 @@
         </header>
 
         <div class="diary-workspace">
-            <notebooks></notebooks>
+            <div id="notebook-app"></div>
         </div>
     </div>
 @endsection

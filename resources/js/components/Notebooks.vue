@@ -1,48 +1,101 @@
 <template>
-    <div class="journal-layout">
-        <aside class="journal-sidebar">
+    <div class="journal-layout" :class="{ 'is-focus-mode': focusMode }">
+        <aside v-show="!focusMode" class="journal-sidebar">
             <div class="journal-sidebar-heading">
                 <div>
                     <p class="diary-eyebrow">YOUR COLLECTION</p>
                     <h2>Journals</h2>
                 </div>
-                <a href="/notebook/create" class="journal-add" aria-label="Create a journal" title="Create a journal">+</a>
+                <button
+                    type="button"
+                    class="journal-add"
+                    :aria-expanded="creatingJournal"
+                    aria-label="Create a journal"
+                    title="Create a journal"
+                    @click="toggleCreateJournal"
+                >
+                    {{ creatingJournal ? "×" : "+" }}
+                </button>
             </div>
 
+            <form
+                v-if="creatingJournal"
+                class="journal-inline-create"
+                @submit.prevent="createJournal"
+            >
+                <input
+                    ref="newJournalInput"
+                    v-model="newJournalTitle"
+                    type="text"
+                    maxlength="255"
+                    class="journal-rename"
+                    aria-label="New journal name"
+                    placeholder="Journal name..."
+                    :disabled="submittingJournal"
+                    @keydown.escape="cancelCreateJournal"
+                />
+                <div class="journal-inline-create-actions">
+                    <button
+                        type="submit"
+                        class="diary-mini-primary"
+                        :disabled="submittingJournal || !newJournalTitle.trim()"
+                    >
+                        {{ submittingJournal ? "Creating..." : "Create" }}
+                    </button>
+                    <button
+                        type="button"
+                        class="diary-mini-ghost"
+                        :disabled="submittingJournal"
+                        @click="cancelCreateJournal"
+                    >
+                        Cancel
+                    </button>
+                </div>
+            </form>
+
             <p class="journal-sidebar-hint">Choose a journal to open its pages.</p>
-            <div class="journal-list" v-if="notebooks.length">
+
+            <div v-if="notebooks.length" class="journal-list">
                 <div
-                    class="journal-list-item"
                     v-for="notebook in notebooks"
                     :key="notebook.id"
+                    class="journal-list-item"
                     :class="{ 'is-active': activeNotebook && activeNotebook.id === notebook.id }"
                 >
-                    <button class="journal-select" @click="change(notebook)">
+                    <button type="button" class="journal-select" @click="change(notebook)">
                         <span class="journal-book-icon"><i class="ti-book"></i></span>
-                        <span class="journal-name" v-if="!isActiveEdit(notebook)">{{ notebook.title }}</span>
+                        <span v-if="!isActiveEdit(notebook)" class="journal-name">{{ notebook.title }}</span>
                         <input
                             v-else
+                            :id="activeNoteBookEditId"
+                            v-model="activeNoteBookEditTitle"
                             type="text"
                             class="journal-rename"
-                            v-model="activeNoteBookEditTitle"
-                            :id="activeNoteBookEditId"
                             aria-label="Journal name"
                             @click.stop
                             @keyup.enter="updateActiveEdit"
+                            @keyup.escape="closeActiveEdit"
                         />
+                        <span
+                            v-if="!isActiveEdit(notebook) && typeof notebook.notes_count === 'number'"
+                            class="journal-count"
+                            :title="notebook.notes_count + ' entries'"
+                        >
+                            {{ notebook.notes_count }}
+                        </span>
                     </button>
-                    <div class="journal-actions" v-if="isActiveEdit(notebook)">
+                    <div v-if="isActiveEdit(notebook)" class="journal-actions is-visible">
                         <button type="button" aria-label="Cancel rename" @click="closeActiveEdit"><i class="ti-close"></i></button>
                         <button type="button" aria-label="Save journal name" @click="updateActiveEdit"><i class="ti-check"></i></button>
                     </div>
-                    <div class="journal-actions" v-else>
+                    <div v-else class="journal-actions">
                         <button type="button" aria-label="Rename journal" title="Rename journal" @click="edit(notebook)"><i class="ti-pencil"></i></button>
                         <button type="button" class="journal-delete" aria-label="Delete journal" title="Delete journal" @click="destroy(notebook)"><i class="ti-trash"></i></button>
                     </div>
                 </div>
             </div>
 
-            <div v-else class="journal-sidebar-empty">
+            <div v-else-if="!loading" class="journal-sidebar-empty">
                 <i class="ti-book"></i>
                 <p>Your journals will live here.</p>
             </div>
@@ -51,14 +104,19 @@
         <notes
             v-if="activeNotebook"
             :notebook="activeNotebook"
+            :focus-mode="focusMode"
             @appearance-updated="updateAppearance"
+            @toggle-focus="toggleFocusMode"
+            @counts-updated="updateCounts"
         ></notes>
-        <section v-else class="journal-welcome">
+        <section v-else-if="!loading" class="journal-welcome">
             <div class="welcome-mark"><i class="ti-book"></i></div>
             <p class="diary-eyebrow">BEGIN WHEN YOU'RE READY</p>
             <h2>Your story belongs here.</h2>
             <p>Create a journal, then start with whatever is on your mind today. There are no rules and no perfect way to begin.</p>
-            <a href="/notebook/create" class="btn diary-primary-button">Create your first journal</a>
+            <button type="button" class="diary-primary-button" @click="openCreateJournal">
+                Create your first journal
+            </button>
         </section>
 
         <p v-if="errorMessage" class="diary-error" role="alert">{{ errorMessage }}</p>
@@ -66,93 +124,188 @@
 </template>
 
 <script>
-import Note from "./Notes";
+import Notes from './Notes.vue';
 
 export default {
+    name: 'Notebooks',
+    components: {
+        notes: Notes,
+    },
     data() {
         return {
             notebooks: [],
             activeNotebook: null,
             activeNoteBookEdit: null,
-            activeNoteBookEditTitle: null,
-            errorMessage: null
+            activeNoteBookEditTitle: '',
+            creatingJournal: false,
+            newJournalTitle: '',
+            submittingJournal: false,
+            focusMode: false,
+            loading: true,
+            errorMessage: null,
         };
     },
-    components: {
-        notes: Note
+    computed: {
+        activeNoteBookEditId() {
+            return this.activeNoteBookEdit ? `notebook-input-${this.activeNoteBookEdit.id}` : '';
+        },
+    },
+    watch: {
+        focusMode(enabled) {
+            document.body.classList.toggle('diary-focus-active', enabled);
+        },
+    },
+    mounted() {
+        this.get();
+        window.addEventListener('keydown', this.handleKeydown);
+    },
+    beforeUnmount() {
+        document.body.classList.remove('diary-focus-active');
+        window.removeEventListener('keydown', this.handleKeydown);
     },
     methods: {
+        handleKeydown(event) {
+            if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'f') {
+                event.preventDefault();
+                if (this.activeNotebook) {
+                    this.toggleFocusMode();
+                }
+            } else if (event.key === 'Escape' && this.focusMode) {
+                this.focusMode = false;
+            }
+        },
+        toggleFocusMode() {
+            this.focusMode = !this.focusMode;
+        },
         get() {
-            axios
-                .get("/notebook")
-                .then(response => {
+            this.loading = true;
+            window.axios
+                .get('/notebook')
+                .then((response) => {
                     this.notebooks = response.data;
-                    this.activeNotebook = this.notebooks[0];
+                    this.activeNotebook = this.notebooks[0] || null;
                 })
-                .catch(error => {
+                .catch((error) => {
                     this.errorMessage = "Your journals couldn't be loaded. Please refresh the page.";
                     console.error(error);
+                })
+                .finally(() => {
+                    this.loading = false;
+                });
+        },
+        openCreateJournal() {
+            this.creatingJournal = true;
+            this.errorMessage = null;
+            this.$nextTick(() => {
+                this.$refs.newJournalInput?.focus();
+            });
+        },
+        toggleCreateJournal() {
+            if (this.creatingJournal) {
+                this.cancelCreateJournal();
+            } else {
+                this.openCreateJournal();
+            }
+        },
+        cancelCreateJournal() {
+            this.creatingJournal = false;
+            this.newJournalTitle = '';
+        },
+        createJournal() {
+            const title = this.newJournalTitle.trim();
+            if (!title || this.submittingJournal) return;
+
+            this.submittingJournal = true;
+            this.errorMessage = null;
+
+            window.axios
+                .post('/notebook', { title })
+                .then((response) => {
+                    const created = response.data;
+                    this.notebooks.unshift(created);
+                    this.activeNotebook = created;
+                    this.cancelCreateJournal();
+                })
+                .catch((error) => {
+                    const msg = error?.response?.data?.errors?.title?.[0];
+                    this.errorMessage = msg || "That journal couldn't be created. Please try again.";
+                    console.error(error);
+                })
+                .finally(() => {
+                    this.submittingJournal = false;
                 });
         },
         edit(notebook) {
             this.activeNoteBookEdit = notebook;
             this.activeNoteBookEditTitle = notebook.title;
-            this.$nextTick(() =>
-                document.getElementById(this.activeNoteBookEditId).focus()
-            );
+            this.$nextTick(() => {
+                const input = document.getElementById(this.activeNoteBookEditId);
+                input?.focus();
+                input?.select();
+            });
         },
         destroy(notebook) {
-            if (!window.confirm(`Delete "${notebook.title}" and all of its entries? This cannot be undone.`)) return;
+            if (!window.confirm(`Delete "${notebook.title}" and move its entries to trash?`)) return;
 
-            axios
+            this.errorMessage = null;
+            window.axios
                 .delete(`/notebook/${notebook.id}`)
-                .then(response => {
-                    this.notebooks = this.notebooks.filter(
-                        el => el.id !== notebook.id
-                    );
-                    this.activeNotebook = this.notebooks[0];
+                .then(() => {
+                    this.notebooks = this.notebooks.filter((el) => el.id !== notebook.id);
+                    if (this.activeNotebook && this.activeNotebook.id === notebook.id) {
+                        this.activeNotebook = this.notebooks[0] || null;
+                    }
                 })
-                .catch(error => {
+                .catch((error) => {
                     this.errorMessage = "That journal couldn't be deleted. Please try again.";
                     console.error(error);
                 });
         },
         change(notebook) {
             this.activeNotebook = notebook;
+            this.errorMessage = null;
 
-            if(this.activeNoteBookEdit && this.activeNotebook.id !== this.activeNoteBookEdit.id) {
+            if (this.activeNoteBookEdit && this.activeNotebook.id !== this.activeNoteBookEdit.id) {
                 this.closeActiveEdit();
             }
         },
         updateAppearance({ id, field, value }) {
-            const notebook = this.notebooks.find(entry => entry.id === id);
-            if (notebook) this.$set(notebook, field, value);
+            const notebook = this.notebooks.find((entry) => entry.id === id);
+            if (notebook) {
+                notebook[field] = value;
+            }
+        },
+        updateCounts({ id, notesCount, trashedCount }) {
+            const notebook = this.notebooks.find((entry) => entry.id === id);
+            if (notebook) {
+                if (typeof notesCount === 'number') notebook.notes_count = notesCount;
+                if (typeof trashedCount === 'number') notebook.trashed_notes_count = trashedCount;
+            }
         },
         isActiveEdit(notebook) {
-            return (
-                this.activeNoteBookEdit &&
-                notebook.id == this.activeNoteBookEdit.id
-            );
+            return Boolean(this.activeNoteBookEdit && notebook.id === this.activeNoteBookEdit.id);
         },
         updateActiveEdit() {
-            if (!this.activeNoteBookEditTitle || !this.activeNoteBookEditTitle.trim()) return;
+            const trimmed = (this.activeNoteBookEditTitle || '').trim();
+            if (!trimmed || !this.activeNoteBookEdit) return;
 
-            if (this.activeNoteBookEdit.title == this.activeNoteBookEditTitle)
-                return this.closeActiveEdit();
+            if (this.activeNoteBookEdit.title === trimmed) {
+                this.closeActiveEdit();
+                return;
+            }
 
-            let index = this.notebooks.findIndex(
-                notebook => notebook.id == this.activeNoteBookEdit.id
-            );
+            const target = this.activeNoteBookEdit;
+            this.errorMessage = null;
 
-            axios
-                .patch(`/notebook/${this.activeNoteBookEdit.id}`, {
-                    title: this.activeNoteBookEditTitle
+            window.axios
+                .patch(`/notebook/${target.id}`, { title: trimmed })
+                .then(() => {
+                    const notebook = this.notebooks.find((entry) => entry.id === target.id);
+                    if (notebook) notebook.title = trimmed;
                 })
-                .then(response => {
-                    this.notebooks[index].title = this.activeNoteBookEditTitle;
-                })
-                .catch(error => {
-                    this.errorMessage = "The journal name couldn't be saved. Please try again.";
+                .catch((error) => {
+                    const msg = error?.response?.data?.errors?.title?.[0];
+                    this.errorMessage = msg || "The journal name couldn't be saved. Please try again.";
                     console.error(error);
                 })
                 .finally(() => {
@@ -161,16 +314,8 @@ export default {
         },
         closeActiveEdit() {
             this.activeNoteBookEdit = null;
-            this.activeNoteBookEditTitle = null;
-        }
+            this.activeNoteBookEditTitle = '';
+        },
     },
-    computed: {
-        activeNoteBookEditId() {
-            return `notebook-input-${this.activeNoteBookEdit.id}`;
-        }
-    },
-    mounted() {
-        this.get();
-    }
 };
 </script>
