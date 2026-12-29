@@ -4,15 +4,17 @@ A quiet, private journaling web app built with **PHP 8.3**, **Laravel 12**, **Vu
 
 ## Features
 
+- **Bookshelf View & Custom Bindings**: browse your entire collection on a warm wooden bookshelf with 7 cloth/leather hardcover tones (*Walnut, Forest, Navy, Burgundy, Terracotta, Charcoal, Cream*) and woven cloth or stitched leather textures.
 - **Read & Write Modes** (`Ctrl/Cmd+E`): switch anytime between a ruled-paper TipTap editor and a calm, distraction-free book reading view with page-flip navigation (`←` / `→`).
-- **Pinned Polaroid Photos**: pin real photos directly onto any diary page with paper-tape styling, slight natural tilts, handwritten captions, and click-to-zoom lightbox previews.
+- **Weather & Location Stamps**: record where you were and what the sky looked like on each entry (manually or with one-click browser geolocation + live weather auto-stamp).
+- **Pinned Polaroid Photos & Voice Memos**: pin real Polaroid-style photos with captions and lightbox zoom, plus record or attach spoken **voice memos** directly onto any page.
 - **Multiple Private Journals** with inline creation, renaming, per-user unique titles, and **per-journal passcode locks** (with manual lock & 15-minute inactivity auto-lock).
 - **Interactive Calendar, Streaks & "On This Day"**: monthly calendar highlighting days you wrote (click to read or backfill any date), writing streak stats, mood distribution, and memories from previous years.
 - **Starred Favorites & Global Quick Search** (`Ctrl/Cmd+K`): pin milestone entries (`★`) and search across all unlocked journals from a fast command palette.
 - **Entry Templates & Gentle Prompts**: optional quiet starters on blank pages (*Daily check-in*, *3 grateful moments*, *Weekly reflection*, or a random prompt).
 - **Automatic Entry Version History**: lightweight encrypted revision snapshots with preview and one-click restore.
 - **Custom Paper & Fonts**: 7 paper tones (*Linen, Rosewater, Sage, Ocean, Lavender, Warm Sand, Midnight*) and 3 fonts (*Classic, Simple, Typewriter*), plus **Focus Mode** (`Ctrl/Cmd+Shift+F`), live word count, and unsaved-change protection.
-- **Trash, Export, JSON Import & Print as Book**: soft-delete Trash with restore, **Markdown (`.md`)** & **JSON (`.json`)** export, one-click **JSON backup import**, and a **Print / Save as PDF** book edition.
+- **Trash, Export, JSON Import, Full ZIP Archive & Print as Book**: soft-delete Trash with restore, **Markdown (`.md`)** & **JSON (`.json`)** export, one-click **JSON backup import**, **Full-account offline `.zip` archive** (bundling all unlocked journals + all photos & voice memos), and a **Print / Save as PDF** book edition.
 - **Privacy & Security**: strict DOM allowlist HTML sanitization, validated image uploads persisted in a Docker volume, and **AES-256 encryption at rest** for diary content & revisions in SQLite.
 
 ## Keyboard Shortcuts
