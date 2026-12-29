@@ -7,6 +7,16 @@
 
     <title>{{ config('app.name', 'Notebook') }}</title>
 
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('diary-theme') === 'evening') {
+                    document.documentElement.setAttribute('data-theme', 'evening');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
     <link rel="stylesheet" href="{{ asset('themify/themify-icons.css') }}">
     @vite(['resources/sass/app.scss', 'resources/js/app.js'])
 </head>

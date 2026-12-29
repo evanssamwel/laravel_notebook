@@ -67,4 +67,25 @@ class AccountSettingsTest extends TestCase
 
         $this->assertTrue(Hash::check('newpassword456', $user->fresh()->password));
     }
+
+    public function test_notebook_index_reports_daily_writing_habit_status(): void
+    {
+        $user = User::factory()->create();
+        $notebook = NoteBook::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)
+            ->getJson('/notebook')
+            ->assertOk()
+            ->assertJsonPath('0.has_today_entry', false);
+
+        Note::factory()->create([
+            'note_book_id' => $notebook->id,
+            'entry_date' => now()->toDateString(),
+        ]);
+
+        $this->actingAs($user)
+            ->getJson('/notebook')
+            ->assertOk()
+            ->assertJsonPath('0.has_today_entry', true);
+    }
 }

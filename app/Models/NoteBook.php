@@ -118,10 +118,15 @@ class NoteBook extends Model
 
     public static function userNotebooks(): Collection
     {
+        $today = now()->toDateString();
+
         return static::where('user_id', auth()->id())
             ->withCount([
                 'notes',
                 'notes as trashed_notes_count' => fn ($query) => $query->onlyTrashed(),
+            ])
+            ->withExists([
+                'notes as has_today_entry' => fn ($query) => $query->whereRaw('COALESCE(entry_date, substr(created_at, 1, 10)) = ?', [$today]),
             ])
             ->latest()
             ->get();

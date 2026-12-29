@@ -6,6 +6,19 @@
         </a>
 
         <div class="diary-nav-actions">
+            <button
+                type="button"
+                id="theme-toggle-btn"
+                class="diary-theme-toggle"
+                aria-label="Toggle evening desk theme"
+                title="Switch between Day and Evening desk"
+            >
+                <span class="theme-icon-day" aria-hidden="true">🌙</span>
+                <span class="theme-icon-evening" aria-hidden="true">☀️</span>
+                <span class="theme-label-day">Evening</span>
+                <span class="theme-label-evening">Daylight</span>
+            </button>
+
             @guest
                 <a class="diary-nav-link" href="{{ route('login') }}">Sign in</a>
                 <a class="diary-nav-button" href="{{ route('register') }}">Create account</a>

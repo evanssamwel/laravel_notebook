@@ -1,15 +1,41 @@
 <template>
-    <bookshelf-view
-        v-if="showBookshelf"
-        :notebooks="notebooks"
-        :active-notebook-id="activeNotebook ? activeNotebook.id : null"
-        :submitting="submittingJournal"
-        @open-journal="openFromShelf"
-        @close-shelf="showBookshelf = false"
-        @create-journal="createJournalFromShelf"
-    ></bookshelf-view>
+    <div>
+        <header v-show="!focusMode" class="diary-heading">
+            <div>
+                <p class="diary-eyebrow">YOUR PRIVATE JOURNAL</p>
+                <h1>A little space for your life</h1>
+                <p class="diary-intro">Keep the moments, thoughts, and small details you want to remember.</p>
+            </div>
+            <div class="diary-today">
+                <span>Today</span>
+                <time>{{ resolvedTodayLabel }}</time>
+                <div class="daily-habit-row">
+                    <span v-if="writtenToday" class="daily-habit-pill is-done" role="status">
+                        <i class="ti-check" aria-hidden="true"></i> Written today
+                    </span>
+                    <button
+                        v-else
+                        type="button"
+                        class="daily-habit-pill is-pending"
+                        @click="startTodaysEntry"
+                    >
+                        <i class="ti-pencil-alt" aria-hidden="true"></i> Start today's entry
+                    </button>
+                </div>
+            </div>
+        </header>
 
-    <div v-else class="journal-layout" :class="{ 'is-focus-mode': focusMode }">
+        <bookshelf-view
+            v-if="showBookshelf"
+            :notebooks="notebooks"
+            :active-notebook-id="activeNotebook ? activeNotebook.id : null"
+            :submitting="submittingJournal"
+            @open-journal="openFromShelf"
+            @close-shelf="showBookshelf = false"
+            @create-journal="createJournalFromShelf"
+        ></bookshelf-view>
+
+        <div v-else class="journal-layout" :class="{ 'is-focus-mode': focusMode }">
         <aside v-show="!focusMode" class="journal-sidebar">
             <div class="journal-sidebar-heading">
                 <div>
@@ -171,11 +197,13 @@
             :focus-mode="focusMode"
             :read-mode="readMode"
             :requested-note-id="requestedNoteId"
+            :today-iso="resolvedTodayIso"
             @appearance-updated="updateAppearance"
             @lock-updated="updateLockState"
             @toggle-focus="toggleFocusMode"
             @set-read-mode="readMode = $event"
             @counts-updated="updateCounts"
+            @today-status="updateTodayStatus"
             @note-selected-handled="requestedNoteId = null"
         ></notes>
         <section v-else-if="!loading" class="journal-welcome">
@@ -199,6 +227,7 @@
             @action="handlePaletteAction"
         ></command-palette>
     </div>
+    </div>
 </template>
 
 <script>
@@ -212,6 +241,16 @@ export default {
         notes: Notes,
         'command-palette': CommandPalette,
         'bookshelf-view': BookshelfView,
+    },
+    props: {
+        todayLabel: {
+            type: String,
+            default: '',
+        },
+        todayIso: {
+            type: String,
+            default: '',
+        },
     },
     data() {
         return {
@@ -236,6 +275,23 @@ export default {
     computed: {
         activeNoteBookEditId() {
             return this.activeNoteBookEdit ? `notebook-input-${this.activeNoteBookEdit.id}` : '';
+        },
+        resolvedTodayLabel() {
+            if (this.todayLabel) return this.todayLabel;
+            return new Date().toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+            });
+        },
+        resolvedTodayIso() {
+            if (this.todayIso) return this.todayIso;
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        },
+        writtenToday() {
+            return this.notebooks.some((nb) => Boolean(nb.has_today_entry));
         },
     },
     watch: {
@@ -459,6 +515,24 @@ export default {
                 if (typeof notesCount === 'number') notebook.notes_count = notesCount;
                 if (typeof trashedCount === 'number') notebook.trashed_notes_count = trashedCount;
             }
+        },
+        updateTodayStatus({ id, hasTodayEntry }) {
+            const notebook = this.notebooks.find((entry) => entry.id === id);
+            if (notebook) {
+                notebook.has_today_entry = Boolean(hasTodayEntry);
+            }
+        },
+        startTodaysEntry() {
+            if (!this.activeNotebook) {
+                this.showBookshelf = false;
+                this.openCreateJournal();
+                return;
+            }
+            this.showBookshelf = false;
+            this.readMode = false;
+            this.$nextTick(() => {
+                this.$refs.notesPane?.add(this.resolvedTodayIso);
+            });
         },
         isActiveEdit(notebook) {
             return Boolean(this.activeNoteBookEdit && notebook.id === this.activeNoteBookEdit.id);
