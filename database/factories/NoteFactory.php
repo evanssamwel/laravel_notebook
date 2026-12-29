@@ -1,13 +1,27 @@
 <?php
 
-/** @var \Illuminate\Database\Eloquent\Factory $factory */
+namespace Database\Factories;
 
-use App\Note;
-use Faker\Generator as Faker;
+use App\Models\Note;
+use App\Models\NoteBook;
+use Illuminate\Database\Eloquent\Factories\Factory;
 
-$factory->define(Note::class, function (Faker $faker) {
-    return [
-        'title' => $faker->name,
-        'content' => '<p>' . $faker->paragraph(20) . '</p>' . '<p>' . $faker->paragraph(20) . '</p>'
-    ];
-});
+/**
+ * @extends Factory<Note>
+ */
+class NoteFactory extends Factory
+{
+    protected $model = Note::class;
+
+    public function definition(): array
+    {
+        return [
+            'note_book_id' => NoteBook::factory(),
+            'title' => fake()->sentence(4),
+            'content' => '<p>'.fake()->paragraphs(2, true).'</p>',
+            'entry_date' => now()->toDateString(),
+            'mood' => null,
+            'tags' => [],
+        ];
+    }
+}
