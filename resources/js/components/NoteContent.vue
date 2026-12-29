@@ -1,13 +1,25 @@
 <template>
-    <article class="diary-page" :class="['paper-' + paperColor, 'font-' + fontFamily, { 'is-focus-page': focusMode }]">
+    <article
+        class="diary-page"
+        :class="[
+            'paper-' + paperColor,
+            'font-' + fontFamily,
+            { 'is-focus-page': focusMode, 'is-read-mode': readMode }
+        ]"
+    >
         <header class="diary-page-header">
             <div class="page-top-bar">
                 <div class="page-date">
                     <span class="page-date-icon"><i class="ti-calendar"></i></span>
                     <div>
-                        <p class="diary-eyebrow">A PAGE FROM YOUR LIFE</p>
+                        <p class="diary-eyebrow">{{ readMode ? 'READING PAGE' : 'A PAGE FROM YOUR LIFE' }}</p>
                         <div class="page-date-controls">
-                            <time v-if="!editingDate" class="page-date-display" @click="openDatePicker">
+                            <time
+                                v-if="!editingDate || readMode"
+                                class="page-date-display"
+                                :class="{ 'is-clickable': !readMode }"
+                                @click="!readMode && openDatePicker()"
+                            >
                                 {{ displayDate }} <span aria-hidden="true">·</span> {{ note.time }}
                             </time>
                             <input
@@ -21,7 +33,7 @@
                                 @blur="editingDate = false"
                             />
                             <button
-                                v-if="!editingDate"
+                                v-if="!editingDate && !readMode"
                                 type="button"
                                 class="page-date-edit-btn"
                                 title="Change entry date"
@@ -34,79 +46,156 @@
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    class="focus-mode-button"
-                    :aria-pressed="focusMode"
-                    title="Toggle distraction-free focus mode (Ctrl+Shift+F)"
-                    @click="$emit('toggle-focus')"
-                >
-                    <i :class="focusMode ? 'ti-fullscreen' : 'ti-layout-width-full'"></i>
-                    <span>{{ focusMode ? "Exit focus" : "Focus" }}</span>
-                </button>
-            </div>
-
-            <input
-                v-model="draftTitle"
-                class="diary-entry-title"
-                type="text"
-                maxlength="255"
-                aria-label="Entry title"
-                placeholder="Give this day a title..."
-                @input="scheduleSave"
-                @blur="saveNow"
-            />
-
-            <div class="entry-metadata-bar">
-                <div class="mood-selector" role="group" aria-label="Entry mood">
-                    <button
-                        v-for="mood in moods"
-                        :key="mood.value"
-                        type="button"
-                        class="mood-pill"
-                        :class="{ 'is-selected': draftMood === mood.value }"
-                        :aria-pressed="draftMood === mood.value"
-                        :title="mood.label"
-                        @click="selectMood(mood.value)"
-                    >
-                        <span aria-hidden="true">{{ mood.icon }}</span>
-                        <span class="mood-pill-label">{{ mood.label }}</span>
-                    </button>
-                </div>
-
-                <div class="tags-editor" aria-label="Entry tags">
-                    <span v-for="tag in draftTags" :key="tag" class="tag-chip">
-                        #{{ tag }}
+                <div class="page-top-controls">
+                    <div class="mode-switch" role="group" aria-label="Reading or writing mode">
                         <button
                             type="button"
-                            class="tag-chip-remove"
-                            :aria-label="'Remove tag ' + tag"
-                            @click="removeTag(tag)"
+                            class="mode-switch-btn"
+                            :class="{ 'is-active': readMode }"
+                            :aria-pressed="readMode"
+                            title="Read your journal calmly (Ctrl+E)"
+                            @click="$emit('set-read-mode', true)"
                         >
-                            ×
+                            <i class="ti-book"></i> Read
                         </button>
-                    </span>
-                    <input
-                        v-if="draftTags.length < 12"
-                        v-model="tagInput"
-                        type="text"
-                        list="journal-tag-suggestions"
-                        class="tag-input"
-                        maxlength="32"
-                        aria-label="Add a tag"
-                        placeholder="+ add tag"
-                        @keydown.enter.prevent="commitTag"
-                        @keydown="onTagKeydown"
-                        @blur="commitTag"
-                    />
-                    <datalist id="journal-tag-suggestions">
-                        <option v-for="tag in availableTags" :key="tag" :value="tag" />
-                    </datalist>
+                        <button
+                            type="button"
+                            class="mode-switch-btn"
+                            :class="{ 'is-active': !readMode }"
+                            :aria-pressed="!readMode"
+                            title="Write and edit this page (Ctrl+E)"
+                            @click="$emit('set-read-mode', false)"
+                        >
+                            <i class="ti-pencil"></i> Write
+                        </button>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="page-icon-pill"
+                        :class="{ 'is-starred': draftPinned }"
+                        :aria-pressed="draftPinned"
+                        :title="draftPinned ? 'Unpin favorite entry' : 'Star as favorite entry'"
+                        @click="togglePin"
+                    >
+                        <span>{{ draftPinned ? '★' : '☆' }}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="focus-mode-button"
+                        :aria-pressed="focusMode"
+                        title="Toggle distraction-free focus mode (Ctrl+Shift+F)"
+                        @click="$emit('toggle-focus')"
+                    >
+                        <i :class="focusMode ? 'ti-fullscreen' : 'ti-layout-width-full'"></i>
+                        <span>{{ focusMode ? 'Exit focus' : 'Focus' }}</span>
+                    </button>
                 </div>
             </div>
+
+            <!-- Read Mode Title & Metadata -->
+            <template v-if="readMode">
+                <h1 class="diary-read-title">{{ draftTitle || displayDate }}</h1>
+
+                <div v-if="currentMoodMeta || draftTags.length" class="read-meta-row">
+                    <span v-if="currentMoodMeta" class="read-mood-badge">
+                        {{ currentMoodMeta.icon }} Feeling {{ currentMoodMeta.label.toLowerCase() }}
+                    </span>
+                    <span v-for="tag in draftTags" :key="tag" class="tag-chip">#{{ tag }}</span>
+                </div>
+            </template>
+
+            <!-- Write Mode Title & Metadata -->
+            <template v-else>
+                <input
+                    v-model="draftTitle"
+                    class="diary-entry-title"
+                    type="text"
+                    maxlength="255"
+                    aria-label="Entry title"
+                    placeholder="Give this day a title..."
+                    @input="scheduleSave"
+                    @blur="saveNow"
+                />
+
+                <div class="entry-metadata-bar">
+                    <div class="mood-selector" role="group" aria-label="Entry mood">
+                        <button
+                            v-for="mood in moods"
+                            :key="mood.value"
+                            type="button"
+                            class="mood-pill"
+                            :class="{ 'is-selected': draftMood === mood.value }"
+                            :aria-pressed="draftMood === mood.value"
+                            :title="mood.label"
+                            @click="selectMood(mood.value)"
+                        >
+                            <span aria-hidden="true">{{ mood.icon }}</span>
+                            <span class="mood-pill-label">{{ mood.label }}</span>
+                        </button>
+                    </div>
+
+                    <div class="tags-editor" aria-label="Entry tags">
+                        <span v-for="tag in draftTags" :key="tag" class="tag-chip">
+                            #{{ tag }}
+                            <button
+                                type="button"
+                                class="tag-chip-remove"
+                                :aria-label="'Remove tag ' + tag"
+                                @click="removeTag(tag)"
+                            >
+                                ×
+                            </button>
+                        </span>
+                        <input
+                            v-if="draftTags.length < 12"
+                            v-model="tagInput"
+                            type="text"
+                            list="journal-tag-suggestions"
+                            class="tag-input"
+                            maxlength="32"
+                            aria-label="Add a tag"
+                            placeholder="+ add tag"
+                            @keydown.enter.prevent="commitTag"
+                            @keydown="onTagKeydown"
+                            @blur="commitTag"
+                        />
+                        <datalist id="journal-tag-suggestions">
+                            <option v-for="tag in availableTags" :key="tag" :value="tag" />
+                        </datalist>
+                    </div>
+                </div>
+            </template>
         </header>
 
-        <div v-if="editor" class="diary-toolbar" role="toolbar" aria-label="Formatting tools">
+        <!-- Optional Quiet Starters on Blank Write Pages -->
+        <div v-if="!readMode && isBlankContent && !dismissedStarters" class="entry-starters">
+            <div class="entry-starters-header">
+                <span class="entry-starters-label">Need a gentle start?</span>
+                <button type="button" class="entry-starters-dismiss" @click="dismissedStarters = true">Blank page</button>
+            </div>
+            <div class="entry-starters-pills">
+                <button
+                    v-for="tpl in templates"
+                    :key="tpl.id"
+                    type="button"
+                    class="starter-pill"
+                    @click="applyTemplate(tpl)"
+                >
+                    <span>{{ tpl.icon }}</span> {{ tpl.label }}
+                </button>
+                <button type="button" class="starter-pill starter-pill-prompt" @click="insertRandomPrompt">
+                    <span>💭</span> Give me a prompt
+                </button>
+            </div>
+            <p v-if="activePrompt" class="starter-prompt-callout">
+                <em>“{{ activePrompt }}”</em>
+            </p>
+        </div>
+
+        <!-- Write Mode Formatting Bar -->
+        <div v-if="!readMode && editor" class="diary-toolbar" role="toolbar" aria-label="Formatting tools">
             <button
                 type="button"
                 class="toolbar-btn"
@@ -193,11 +282,11 @@
                 type="button"
                 class="toolbar-btn"
                 :disabled="uploadingImage"
-                title="Insert photo"
-                aria-label="Insert photo"
+                title="Insert inline image"
+                aria-label="Insert inline image"
                 @click="triggerImageUpload"
             >
-                <i class="ti-image"></i> {{ uploadingImage ? "Uploading..." : "Photo" }}
+                <i class="ti-image"></i> {{ uploadingImage ? 'Uploading...' : 'Inline image' }}
             </button>
             <input
                 ref="imageInput"
@@ -210,32 +299,88 @@
 
         <div class="diary-rule"></div>
 
-        <editor-content v-if="editor" :editor="editor" class="diary-editor-shell" />
+        <!-- Read Mode Content vs Write Mode Ruled Editor -->
+        <div v-if="readMode" class="diary-read-body ck-content">
+            <div v-if="!isBlankContent" v-html="draftContent"></div>
+            <p v-else class="diary-read-empty">
+                This page is still blank. Switch to <strong>Write</strong> mode whenever you're ready to fill it in.
+            </p>
+        </div>
+        <editor-content v-else-if="editor" :editor="editor" class="diary-editor-shell" />
+
+        <!-- Pinned Polaroid Memories Board -->
+        <polaroid-board
+            :note-id="note.id"
+            :photos="draftPhotos"
+            :read-mode="readMode"
+            @updated="onPhotosUpdated"
+        ></polaroid-board>
 
         <div v-if="editorError" class="diary-error" role="alert">{{ editorError }}</div>
 
+        <!-- Book Page Flip Bar in Read Mode -->
+        <nav v-if="readMode" class="book-page-nav" aria-label="Page navigation">
+            <button
+                type="button"
+                class="book-nav-btn"
+                :disabled="!hasOlder"
+                @click="$emit('navigate-older')"
+            >
+                ← Older page
+            </button>
+            <span class="book-page-position">
+                Page {{ pageIndex + 1 }} of {{ totalPages }}
+            </span>
+            <button
+                type="button"
+                class="book-nav-btn"
+                :disabled="!hasNewer"
+                @click="$emit('navigate-newer')"
+            >
+                Newer page →
+            </button>
+        </nav>
+
         <footer class="diary-page-footer">
             <div class="footer-left">
-                <div class="save-status" :class="'save-status-' + saveState" role="status" aria-live="polite">
+                <div v-if="!readMode" class="save-status" :class="'save-status-' + saveState" role="status" aria-live="polite">
                     <i :class="saveState === 'saved' ? 'ti-check' : (saveState === 'error' ? 'ti-alert' : 'ti-cloud-up')"></i>
                     <span>{{ saveLabel }}</span>
                 </div>
-                <span class="footer-dot" aria-hidden="true">·</span>
+                <span v-if="!readMode" class="footer-dot" aria-hidden="true">·</span>
                 <span class="word-count" aria-live="polite">
-                    {{ wordCount }} {{ wordCount === 1 ? "word" : "words" }}
+                    {{ wordCount }} {{ wordCount === 1 ? 'word' : 'words' }}
                     <template v-if="wordCount > 0"> · {{ readingMinutes }} min read</template>
                 </span>
             </div>
             <div class="page-actions">
                 <button
-                    v-if="saveState === 'unsaved' || saveState === 'error'"
+                    type="button"
+                    class="footer-action-btn"
+                    title="View entry revision history"
+                    @click="$emit('open-history', note)"
+                >
+                    <i class="ti-time"></i> History
+                    <span v-if="note.revisions_count" class="footer-pill-count">{{ note.revisions_count }}</span>
+                </button>
+                <a
+                    :href="`/notebook/${note.note_book_id}/print?note=${note.id}`"
+                    target="_blank"
+                    rel="noopener"
+                    class="footer-action-btn"
+                    title="Print this page as PDF"
+                >
+                    <i class="ti-printer"></i> Print
+                </a>
+                <button
+                    v-if="!readMode && (saveState === 'unsaved' || saveState === 'error')"
                     type="button"
                     class="save-entry-button"
                     @click="saveNow"
                 >
                     <i class="ti-save"></i> Save now
                 </button>
-                <button type="button" class="delete-entry-button" @click="deleteNote">
+                <button v-if="!readMode" type="button" class="delete-entry-button" @click="deleteNote">
                     <i class="ti-trash"></i> Move to trash
                 </button>
             </div>
@@ -252,12 +397,15 @@ import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
-import { MOODS } from '../moods';
+import PolaroidBoard from './PolaroidBoard.vue';
+import { MOODS, getMoodMeta } from '../moods';
+import { ENTRY_TEMPLATES, WRITING_PROMPTS } from '../templates';
 
 export default {
     name: 'NoteContent',
     components: {
         EditorContent,
+        'polaroid-board': PolaroidBoard,
     },
     props: {
         note: {
@@ -280,19 +428,52 @@ export default {
             type: Boolean,
             default: false,
         },
+        readMode: {
+            type: Boolean,
+            default: false,
+        },
+        pageIndex: {
+            type: Number,
+            default: 0,
+        },
+        totalPages: {
+            type: Number,
+            default: 1,
+        },
+        hasOlder: {
+            type: Boolean,
+            default: false,
+        },
+        hasNewer: {
+            type: Boolean,
+            default: false,
+        },
     },
-    emits: ['updated', 'deleted', 'toggle-focus'],
+    emits: [
+        'updated',
+        'deleted',
+        'toggle-focus',
+        'set-read-mode',
+        'open-history',
+        'navigate-older',
+        'navigate-newer',
+    ],
     data() {
         return {
             editor: null,
             moods: MOODS,
+            templates: ENTRY_TEMPLATES,
             draftTitle: this.note.title || '',
             draftEntryDate: this.note.entry_date_value || '',
             draftMood: this.note.mood || null,
             draftTags: Array.isArray(this.note.tags) ? [...this.note.tags] : [],
+            draftPinned: Boolean(this.note.is_pinned),
+            draftPhotos: Array.isArray(this.note.photos) ? [...this.note.photos] : [],
             draftContent: this.note.content || '',
             tagInput: '',
             editingDate: false,
+            dismissedStarters: false,
+            activePrompt: '',
             uploadingImage: false,
             saveState: 'saved',
             saveTimer: null,
@@ -307,6 +488,9 @@ export default {
             if (this.saveState === 'unsaved') return 'Changes not saved yet';
             if (this.saveState === 'error') return "Couldn't save. Try again.";
             return 'Your words are saved';
+        },
+        currentMoodMeta() {
+            return getMoodMeta(this.draftMood);
         },
         displayDate() {
             if (!this.draftEntryDate) return this.note.date;
@@ -326,6 +510,10 @@ export default {
             if (!plain) return 0;
             return plain.split(/\s+/).filter(Boolean).length;
         },
+        isBlankContent() {
+            const hasImage = /<img\b/i.test(this.draftContent || '');
+            return this.wordCount === 0 && !hasImage;
+        },
         readingMinutes() {
             return Math.max(1, Math.ceil(this.wordCount / 200));
         },
@@ -336,6 +524,16 @@ export default {
                 this.flushPendingById(oldId);
             }
             this.loadNoteIntoDraft(this.note);
+        },
+        'note.content'(newContent) {
+            if (this.saveState === 'saved' && newContent !== this.draftContent) {
+                this.loadNoteIntoDraft(this.note);
+            }
+        },
+        readMode(isReading) {
+            if (isReading) {
+                this.flushPendingById(this.note?.id);
+            }
         },
     },
     mounted() {
@@ -413,9 +611,13 @@ export default {
             this.draftEntryDate = note?.entry_date_value || '';
             this.draftMood = note?.mood || null;
             this.draftTags = Array.isArray(note?.tags) ? [...note.tags] : [];
+            this.draftPinned = Boolean(note?.is_pinned);
+            this.draftPhotos = Array.isArray(note?.photos) ? [...note.photos] : [];
             this.draftContent = note?.content || '';
             this.tagInput = '';
             this.editingDate = false;
+            this.dismissedStarters = false;
+            this.activePrompt = '';
             this.saveState = 'saved';
             this.editorError = null;
 
@@ -436,8 +638,49 @@ export default {
         handleShortcuts(event) {
             if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
-                this.saveNow();
+                if (!this.readMode) this.saveNow();
+                return;
             }
+
+            if (this.readMode && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+                if (event.key === 'ArrowLeft' && this.hasOlder) {
+                    event.preventDefault();
+                    this.$emit('navigate-older');
+                } else if (event.key === 'ArrowRight' && this.hasNewer) {
+                    event.preventDefault();
+                    this.$emit('navigate-newer');
+                }
+            }
+        },
+        applyTemplate(tpl) {
+            if (!this.editor) return;
+            this.editor.commands.setContent(tpl.content, true);
+            this.draftContent = this.editor.getHTML();
+            this.dismissedStarters = true;
+            this.editor.commands.focus('end');
+            this.saveNow();
+        },
+        insertRandomPrompt() {
+            const choices = WRITING_PROMPTS.filter((p) => p !== this.activePrompt);
+            const chosen = choices[Math.floor(Math.random() * choices.length)] || WRITING_PROMPTS[0];
+            this.activePrompt = chosen;
+            if (this.editor) {
+                this.editor.commands.setContent(`<blockquote><p>${chosen}</p></blockquote><p></p>`, true);
+                this.draftContent = this.editor.getHTML();
+                this.editor.commands.focus('end');
+                this.scheduleSave();
+            }
+        },
+        togglePin() {
+            this.draftPinned = !this.draftPinned;
+            this.saveNow();
+        },
+        onPhotosUpdated(photos) {
+            this.draftPhotos = photos;
+            this.$emit('updated', {
+                ...this.note,
+                photos,
+            });
         },
         openDatePicker() {
             this.editingDate = true;
@@ -538,6 +781,7 @@ export default {
                 entry_date: this.draftEntryDate || this.note.entry_date_value,
                 mood: this.draftMood,
                 tags: [...this.draftTags],
+                is_pinned: this.draftPinned,
             });
         },
         flushPendingById(noteId) {
@@ -552,6 +796,7 @@ export default {
                     entry_date: this.draftEntryDate || this.note?.entry_date_value,
                     mood: this.draftMood,
                     tags: [...this.draftTags],
+                    is_pinned: this.draftPinned,
                 });
             }
             return Promise.resolve();
@@ -572,6 +817,7 @@ export default {
                     if (this.note && this.note.id === noteId) {
                         this.draftTitle = saved.title;
                         this.draftEntryDate = saved.entry_date_value;
+                        this.draftPinned = Boolean(saved.is_pinned);
                         this.saveState = 'saved';
                     }
                 })
