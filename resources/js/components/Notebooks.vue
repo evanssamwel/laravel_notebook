@@ -14,9 +14,20 @@
                     title="Create a journal"
                     @click="toggleCreateJournal"
                 >
-                    {{ creatingJournal ? "×" : "+" }}
+                    {{ creatingJournal ? '×' : '+' }}
                 </button>
             </div>
+
+            <button
+                type="button"
+                class="sidebar-quick-search"
+                title="Search across all journals (Ctrl+K)"
+                @click="showCommandPalette = true"
+            >
+                <i class="ti-search" aria-hidden="true"></i>
+                <span>Quick search…</span>
+                <kbd>Ctrl+K</kbd>
+            </button>
 
             <form
                 v-if="creatingJournal"
@@ -40,7 +51,7 @@
                         class="diary-mini-primary"
                         :disabled="submittingJournal || !newJournalTitle.trim()"
                     >
-                        {{ submittingJournal ? "Creating..." : "Create" }}
+                        {{ submittingJournal ? 'Creating...' : 'Create' }}
                     </button>
                     <button
                         type="button"
@@ -63,7 +74,9 @@
                     :class="{ 'is-active': activeNotebook && activeNotebook.id === notebook.id }"
                 >
                     <button type="button" class="journal-select" @click="change(notebook)">
-                        <span class="journal-book-icon"><i class="ti-book"></i></span>
+                        <span class="journal-book-icon">
+                            <i :class="notebook.is_locked ? (notebook.is_unlocked ? 'ti-unlock' : 'ti-lock') : 'ti-book'"></i>
+                        </span>
                         <span v-if="!isActiveEdit(notebook)" class="journal-name">{{ notebook.title }}</span>
                         <input
                             v-else
@@ -99,15 +112,41 @@
                 <i class="ti-book"></i>
                 <p>Your journals will live here.</p>
             </div>
+
+            <div class="sidebar-footer">
+                <button
+                    type="button"
+                    class="sidebar-import-btn"
+                    :disabled="importingBackup"
+                    @click="triggerImport"
+                >
+                    <i class="ti-upload"></i>
+                    {{ importingBackup ? 'Importing backup…' : 'Import JSON backup' }}
+                </button>
+                <input
+                    ref="importInput"
+                    type="file"
+                    accept="application/json,.json"
+                    class="sr-only"
+                    @change="onImportSelected"
+                />
+                <p v-if="importSuccess" class="sidebar-import-status" role="status">{{ importSuccess }}</p>
+            </div>
         </aside>
 
         <notes
             v-if="activeNotebook"
+            ref="notesPane"
             :notebook="activeNotebook"
             :focus-mode="focusMode"
+            :read-mode="readMode"
+            :requested-note-id="requestedNoteId"
             @appearance-updated="updateAppearance"
+            @lock-updated="updateLockState"
             @toggle-focus="toggleFocusMode"
+            @set-read-mode="readMode = $event"
             @counts-updated="updateCounts"
+            @note-selected-handled="requestedNoteId = null"
         ></notes>
         <section v-else-if="!loading" class="journal-welcome">
             <div class="welcome-mark"><i class="ti-book"></i></div>
@@ -120,16 +159,27 @@
         </section>
 
         <p v-if="errorMessage" class="diary-error" role="alert">{{ errorMessage }}</p>
+
+        <command-palette
+            v-if="showCommandPalette"
+            :has-active-journal="Boolean(activeNotebook)"
+            :read-mode="readMode"
+            @close="showCommandPalette = false"
+            @select-entry="jumpToEntry"
+            @action="handlePaletteAction"
+        ></command-palette>
     </div>
 </template>
 
 <script>
 import Notes from './Notes.vue';
+import CommandPalette from './CommandPalette.vue';
 
 export default {
     name: 'Notebooks',
     components: {
         notes: Notes,
+        'command-palette': CommandPalette,
     },
     data() {
         return {
@@ -140,7 +190,12 @@ export default {
             creatingJournal: false,
             newJournalTitle: '',
             submittingJournal: false,
+            importingBackup: false,
+            importSuccess: null,
             focusMode: false,
+            readMode: false,
+            showCommandPalette: false,
+            requestedNoteId: null,
             loading: true,
             errorMessage: null,
         };
@@ -165,13 +220,26 @@ export default {
     },
     methods: {
         handleKeydown(event) {
-            if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'f') {
+            const key = event.key.toLowerCase();
+            if ((event.metaKey || event.ctrlKey) && key === 'k') {
+                event.preventDefault();
+                this.showCommandPalette = !this.showCommandPalette;
+            } else if ((event.metaKey || event.ctrlKey) && key === 'e' && !event.shiftKey) {
+                event.preventDefault();
+                if (this.activeNotebook) {
+                    this.readMode = !this.readMode;
+                }
+            } else if ((event.metaKey || event.ctrlKey) && event.shiftKey && key === 'f') {
                 event.preventDefault();
                 if (this.activeNotebook) {
                     this.toggleFocusMode();
                 }
-            } else if (event.key === 'Escape' && this.focusMode) {
-                this.focusMode = false;
+            } else if (event.key === 'Escape') {
+                if (this.showCommandPalette) {
+                    this.showCommandPalette = false;
+                } else if (this.focusMode) {
+                    this.focusMode = false;
+                }
             }
         },
         toggleFocusMode() {
@@ -191,6 +259,63 @@ export default {
                 })
                 .finally(() => {
                     this.loading = false;
+                });
+        },
+        jumpToEntry(item) {
+            const targetNotebook = this.notebooks.find((n) => n.id === item.notebook_id);
+            if (!targetNotebook) return;
+            this.requestedNoteId = item.note_id;
+            if (!this.activeNotebook || this.activeNotebook.id !== targetNotebook.id) {
+                this.activeNotebook = targetNotebook;
+            }
+        },
+        handlePaletteAction(actionId) {
+            if (actionId === 'new-entry') {
+                this.$refs.notesPane?.add();
+            } else if (actionId === 'toggle-mode') {
+                this.readMode = !this.readMode;
+            } else if (actionId === 'toggle-focus') {
+                this.toggleFocusMode();
+            } else if (actionId === 'open-insights') {
+                this.$refs.notesPane?.openInsights();
+            } else if (actionId === 'print-book' && this.activeNotebook) {
+                window.open(`/notebook/${this.activeNotebook.id}/print`, '_blank', 'noopener');
+            } else if (actionId === 'new-journal') {
+                this.focusMode = false;
+                this.openCreateJournal();
+            }
+        },
+        triggerImport() {
+            this.$refs.importInput?.click();
+        },
+        onImportSelected(event) {
+            const file = event.target?.files?.[0];
+            event.target.value = '';
+            if (!file || this.importingBackup) return;
+
+            this.importingBackup = true;
+            this.errorMessage = null;
+            this.importSuccess = null;
+
+            const formData = new FormData();
+            formData.append('backup', file);
+
+            window.axios
+                .post('/notebook/import', formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                })
+                .then((response) => {
+                    const { notebook, imported_count: count } = response.data;
+                    this.notebooks.unshift(notebook);
+                    this.activeNotebook = notebook;
+                    this.importSuccess = `Imported "${notebook.title}" (${count} ${count === 1 ? 'entry' : 'entries'}).`;
+                })
+                .catch((error) => {
+                    this.errorMessage = error?.response?.data?.message || "That backup couldn't be imported.";
+                    console.error(error);
+                })
+                .finally(() => {
+                    this.importingBackup = false;
                 });
         },
         openCreateJournal() {
@@ -273,6 +398,13 @@ export default {
             const notebook = this.notebooks.find((entry) => entry.id === id);
             if (notebook) {
                 notebook[field] = value;
+            }
+        },
+        updateLockState({ id, is_locked: isLocked, is_unlocked: isUnlocked }) {
+            const notebook = this.notebooks.find((entry) => entry.id === id);
+            if (notebook) {
+                notebook.is_locked = isLocked;
+                notebook.is_unlocked = isUnlocked;
             }
         },
         updateCounts({ id, notesCount, trashedCount }) {
