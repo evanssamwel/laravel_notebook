@@ -95,7 +95,7 @@ class JournalInsightsService
             $prev = Carbon::parse($sortedDates[$i - 1]);
             $curr = Carbon::parse($sortedDates[$i]);
 
-            if ($prev->diffInDays($curr) === 1) {
+            if ($prev->copy()->addDay()->toDateString() === $curr->toDateString()) {
                 $run++;
                 if ($run > $longest) {
                     $longest = $run;

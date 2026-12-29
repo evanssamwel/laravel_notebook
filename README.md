@@ -4,13 +4,24 @@ A quiet, private journaling web app built with **PHP 8.3**, **Laravel 12**, **Vu
 
 ## Features
 
-- **Multiple private journals** with inline creation, renaming, and per-user unique titles.
-- **Ruled-page rich editor (TipTap)** with 7 paper colors (*Linen, Rosewater, Sage, Ocean, Lavender, Warm Sand, Midnight*), 3 writing fonts (*Classic, Simple, Typewriter*), checklists, quotes, and drag-and-drop / toolbar image uploads.
-- **Editable entry dates** for backfilling past days, plus **month grouping**, **instant search**, and **mood & tag filtering**.
-- **Distraction-free focus mode** (`Ctrl/Cmd+Shift+F`, `Esc` to exit), live **word count & reading time**, autosave with `Ctrl/Cmd+S`, and unsaved-change protection when closing the tab.
-- **Soft-delete Trash** with one-click restore, permanent delete, and empty trash.
-- **One-click Export** to **Markdown (`.md`)** or **JSON (`.json`)**.
-- **Privacy & security**: strict allowlist HTML sanitization, validated image uploads persisted in a Docker volume, and **AES-256 encryption at rest** for diary content in SQLite (with seamless reading of legacy plaintext entries).
+- **Read & Write Modes** (`Ctrl/Cmd+E`): switch anytime between a ruled-paper TipTap editor and a calm, distraction-free book reading view with page-flip navigation (`←` / `→`).
+- **Pinned Polaroid Photos**: pin real photos directly onto any diary page with paper-tape styling, slight natural tilts, handwritten captions, and click-to-zoom lightbox previews.
+- **Multiple Private Journals** with inline creation, renaming, per-user unique titles, and **per-journal passcode locks** (with manual lock & 15-minute inactivity auto-lock).
+- **Interactive Calendar, Streaks & "On This Day"**: monthly calendar highlighting days you wrote (click to read or backfill any date), writing streak stats, mood distribution, and memories from previous years.
+- **Starred Favorites & Global Quick Search** (`Ctrl/Cmd+K`): pin milestone entries (`★`) and search across all unlocked journals from a fast command palette.
+- **Entry Templates & Gentle Prompts**: optional quiet starters on blank pages (*Daily check-in*, *3 grateful moments*, *Weekly reflection*, or a random prompt).
+- **Automatic Entry Version History**: lightweight encrypted revision snapshots with preview and one-click restore.
+- **Custom Paper & Fonts**: 7 paper tones (*Linen, Rosewater, Sage, Ocean, Lavender, Warm Sand, Midnight*) and 3 fonts (*Classic, Simple, Typewriter*), plus **Focus Mode** (`Ctrl/Cmd+Shift+F`), live word count, and unsaved-change protection.
+- **Trash, Export, JSON Import & Print as Book**: soft-delete Trash with restore, **Markdown (`.md`)** & **JSON (`.json`)** export, one-click **JSON backup import**, and a **Print / Save as PDF** book edition.
+- **Privacy & Security**: strict DOM allowlist HTML sanitization, validated image uploads persisted in a Docker volume, and **AES-256 encryption at rest** for diary content & revisions in SQLite.
+
+## Keyboard Shortcuts
+
+- `Ctrl/Cmd + K` — Open global quick search & command palette
+- `Ctrl/Cmd + E` — Toggle Read / Write mode
+- `Ctrl/Cmd + Shift + F` — Toggle distraction-free Focus mode (`Esc` to exit)
+- `Ctrl/Cmd + S` — Save entry immediately
+- `←` / `→` (in Read mode) — Flip to older / newer page
 
 ## Run locally with Docker
 
@@ -29,20 +40,21 @@ docker compose up --build -d
 
 Open [http://localhost:8081](http://localhost:8081), register or sign in, and start writing.
 
-To encrypt any legacy unencrypted entries created prior to the upgrade:
+### Useful Artisan commands
 
 ```sh
+# Create a consistent SQLite snapshot in storage/app/backups/
+docker compose exec app php artisan diary:backup
+
+# Encrypt any legacy unencrypted entries
 docker compose exec app php artisan diary:encrypt-existing
+
+# Run the isolated in-memory test suite
+docker compose exec app php artisan test
 ```
 
 Stop the app (preserves both the SQLite `database` and `uploads` volumes):
 
 ```sh
 docker compose down
-```
-
-## Tests
-
-```sh
-docker compose exec app php artisan test
 ```
