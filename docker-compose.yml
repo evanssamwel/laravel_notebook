@@ -2,16 +2,18 @@ services:
   app:
     build: .
     ports:
-      - "8080:8000"
+      - "8081:8000"
     volumes:
       - .env:/var/www/html/.env
       - database:/var/lib/laravel-notebook
+      - uploads:/var/www/html/storage/app/public
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
-      APP_URL: http://localhost:8080
+      APP_URL: http://localhost:8081
       DB_CONNECTION: sqlite
       DB_DATABASE: /var/lib/laravel-notebook/database.sqlite
 
 volumes:
   database:
+  uploads:

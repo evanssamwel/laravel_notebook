@@ -1,57 +1,48 @@
 # Laravel Notebook
 
-## Project status
+A quiet, private journaling web app built with **PHP 8.3**, **Laravel 12**, **Vue 3**, **Vite**, **TipTap**, and **SQLite**.
 
-The app is a working local diary MVP. It supports:
+## Features
 
-- User accounts and private journals.
-- Dated entries, an entry archive, and automatic saving while writing.
-- Per-journal paper colors and writing fonts: Classic, Simple, and Typewriter.
-- A ruled-page editor designed to keep writing aligned with its lines.
+- **Multiple private journals** with inline creation, renaming, and per-user unique titles.
+- **Ruled-page rich editor (TipTap)** with 7 paper colors (*Linen, Rosewater, Sage, Ocean, Lavender, Warm Sand, Midnight*), 3 writing fonts (*Classic, Simple, Typewriter*), checklists, quotes, and drag-and-drop / toolbar image uploads.
+- **Editable entry dates** for backfilling past days, plus **month grouping**, **instant search**, and **mood & tag filtering**.
+- **Distraction-free focus mode** (`Ctrl/Cmd+Shift+F`, `Esc` to exit), live **word count & reading time**, autosave with `Ctrl/Cmd+S`, and unsaved-change protection when closing the tab.
+- **Soft-delete Trash** with one-click restore, permanent delete, and empty trash.
+- **One-click Export** to **Markdown (`.md`)** or **JSON (`.json`)**.
+- **Privacy & security**: strict allowlist HTML sanitization, validated image uploads persisted in a Docker volume, and **AES-256 encryption at rest** for diary content in SQLite (with seamless reading of legacy plaintext entries).
 
-The app currently runs in Docker with Laravel 7, PHP 7.4, and SQLite. It is intended for local use; modernizing the framework and PHP runtime should be a priority before any public deployment.
+## Run locally with Docker
 
-## Run locally
-
-On first use, create a local environment file and generate its application key:
+On first use, create `.env` and generate `APP_KEY`:
 
 ```sh
 cp -n .env.example .env
 docker compose run --build --rm app php artisan key:generate
 ```
 
-Keep `.env` private and do not regenerate its key on an existing installation. If an existing installation used the key previously committed in Compose, rotate it once with `docker compose run --build --rm app php artisan key:generate --force`. Rotation invalidates encrypted cookies and sessions. Start the app and apply database migrations:
+Start the app (builds Vite assets & PHP 8.3 image, links public storage, and runs migrations):
 
 ```sh
-docker compose up --build
+docker compose up --build -d
 ```
 
-Open [http://localhost:8080](http://localhost:8080), register or sign in, and create a journal.
+Open [http://localhost:8081](http://localhost:8081), register or sign in, and start writing.
 
-Stop the app:
+To encrypt any legacy unencrypted entries created prior to the upgrade:
+
+```sh
+docker compose exec app php artisan diary:encrypt-existing
+```
+
+Stop the app (preserves both the SQLite `database` and `uploads` volumes):
 
 ```sh
 docker compose down
 ```
 
-Diary data is stored in the Docker `database` volume and is preserved when the app is stopped. Avoid `docker compose down -v` unless you intend to delete that data.
-
 ## Tests
 
-Run the focused diary feature tests using an isolated in-memory database:
-
 ```sh
-docker compose exec \
-  -e DB_CONNECTION=sqlite \
-  -e DB_DATABASE=:memory: \
-  app ./vendor/bin/phpunit --filter Diary
+docker compose exec app php artisan test
 ```
-
-## Potential next steps
-
-These are proposals, not scheduled releases:
-
-1. Upgrade Laravel, PHP, and dependencies to supported versions before considering an internet-facing deployment.
-2. Add journal export and backup/restore so entries are portable.
-3. Add entry search and date filtering for larger journals.
-4. Continue improving accessibility, mobile writing, and editor customization.
