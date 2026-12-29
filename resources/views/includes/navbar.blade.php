@@ -10,10 +10,10 @@
                 <a class="diary-nav-link" href="{{ route('login') }}">Sign in</a>
                 <a class="diary-nav-button" href="{{ route('register') }}">Create account</a>
             @else
-                <span class="diary-nav-user">
+                <a class="diary-nav-user diary-nav-user-link" href="{{ route('account.show') }}" title="Account & Privacy settings">
                     <i class="ti-user" aria-hidden="true"></i>
                     {{ Auth::user()->name }}
-                </span>
+                </a>
                 <form method="POST" action="{{ route('logout') }}" class="diary-logout-form">
                     @csrf
                     <button type="submit" class="diary-nav-link diary-logout-button">Sign out</button>
