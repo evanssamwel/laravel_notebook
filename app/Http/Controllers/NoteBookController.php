@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Note;
 use App\Models\NoteBook;
 use App\Services\JournalExporter;
+use App\Services\JournalImporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,6 +13,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class NoteBookController extends Controller
 {
@@ -205,5 +207,34 @@ class NoteBookController extends Controller
         $notebook->delete();
 
         return response()->json(true, 200);
+    }
+
+    public function import(Request $request, JournalImporter $importer): JsonResponse
+    {
+        $validated = $request->validate([
+            'backup' => ['required', 'file', 'max:10240'],
+        ]);
+
+        $raw = file_get_contents($validated['backup']->getRealPath());
+        $decoded = json_decode((string) $raw, true);
+
+        if (! is_array($decoded)) {
+            return response()->json([
+                'message' => 'The uploaded file is not valid JSON.',
+            ], 422);
+        }
+
+        try {
+            $result = $importer->importJson($request->user(), $decoded);
+        } catch (InvalidArgumentException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'notebook' => $result['notebook'],
+            'imported_count' => $result['imported_count'],
+        ], 201);
     }
 }

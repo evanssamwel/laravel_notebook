@@ -21,6 +21,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/notebook', [NoteBookController::class, 'index'])->name('notebook.index');
     Route::get('/notebook/create', [NoteBookController::class, 'create'])->name('notebook.create');
+    Route::post('/notebook/import', [NoteBookController::class, 'import'])->name('notebook.import');
     Route::post('/notebook', [NoteBookController::class, 'store'])->name('notebook.store');
     Route::get('/notebook/{notebook}', [NoteBookController::class, 'show'])->name('notebook.show');
     Route::patch('/notebook/{notebook}', [NoteBookController::class, 'update'])->name('notebook.update');
