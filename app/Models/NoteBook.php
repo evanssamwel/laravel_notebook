@@ -31,6 +31,21 @@ class NoteBook extends Model
         'typewriter',
     ];
 
+    public const COVER_COLORS = [
+        'walnut',
+        'forest',
+        'navy',
+        'burgundy',
+        'terracotta',
+        'charcoal',
+        'cream',
+    ];
+
+    public const COVER_TEXTURES = [
+        'linen',
+        'leather',
+    ];
+
     protected $table = 'note_books';
 
     protected $fillable = [
@@ -38,6 +53,8 @@ class NoteBook extends Model
         'title',
         'paper_color',
         'font_family',
+        'cover_color',
+        'cover_texture',
         'passcode_hash',
     ];
 

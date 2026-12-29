@@ -47,6 +47,8 @@ class NoteBookController extends Controller
             ],
             'paper_color' => ['sometimes', 'string', Rule::in(NoteBook::PAPER_COLORS)],
             'font_family' => ['sometimes', 'string', Rule::in(NoteBook::FONT_FAMILIES)],
+            'cover_color' => ['sometimes', 'string', Rule::in(NoteBook::COVER_COLORS)],
+            'cover_texture' => ['sometimes', 'string', Rule::in(NoteBook::COVER_TEXTURES)],
         ]);
 
         $notebook = NoteBook::create([
@@ -54,6 +56,8 @@ class NoteBookController extends Controller
             'user_id' => $request->user()->id,
             'paper_color' => $validated['paper_color'] ?? 'linen',
             'font_family' => $validated['font_family'] ?? 'serif',
+            'cover_color' => $validated['cover_color'] ?? 'walnut',
+            'cover_texture' => $validated['cover_texture'] ?? 'linen',
         ]);
 
         $notebook->notes_count = 0;
@@ -368,6 +372,8 @@ class NoteBookController extends Controller
             ],
             'paper_color' => ['sometimes', 'required', Rule::in(NoteBook::PAPER_COLORS)],
             'font_family' => ['sometimes', 'required', Rule::in(NoteBook::FONT_FAMILIES)],
+            'cover_color' => ['sometimes', 'required', Rule::in(NoteBook::COVER_COLORS)],
+            'cover_texture' => ['sometimes', 'required', Rule::in(NoteBook::COVER_TEXTURES)],
         ]);
 
         if (isset($data['title'])) {

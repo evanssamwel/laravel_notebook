@@ -27,6 +27,12 @@ class JournalExporter
             $lines[] = '';
 
             $meta = ['**Date:** '.$note->date];
+            if ($note->location) {
+                $meta[] = '**Location:** '.$note->location;
+            }
+            if ($note->weather) {
+                $meta[] = '**Weather:** '.$note->weather;
+            }
             if ($note->mood) {
                 $meta[] = '**Mood:** '.ucfirst($note->mood);
             }
@@ -70,16 +76,21 @@ class JournalExporter
                 'title' => $notebook->title,
                 'paper_color' => $notebook->paper_color,
                 'font_family' => $notebook->font_family,
+                'cover_color' => $notebook->cover_color ?? 'walnut',
+                'cover_texture' => $notebook->cover_texture ?? 'linen',
                 'entry_count' => $notes->count(),
             ],
             'entries' => $notes->map(fn (Note $note) => [
                 'id' => $note->id,
                 'title' => $note->title,
                 'entry_date' => $note->entry_date_value,
+                'location' => $note->location,
+                'weather' => $note->weather,
                 'mood' => $note->mood,
                 'tags' => $note->tags ?? [],
                 'is_pinned' => (bool) $note->is_pinned,
                 'photos' => $note->photos ?? [],
+                'voice_memos' => $note->voice_memos ?? [],
                 'word_count' => $note->word_count,
                 'content_html' => $note->content ?? '',
                 'content_markdown' => $this->htmlToMarkdown((string) $note->content),

@@ -25,6 +25,8 @@ class NoteController extends Controller
             'title' => ['nullable', 'string', 'max:255'],
             'content' => ['nullable', 'string'],
             'entry_date' => ['nullable', 'date_format:Y-m-d'],
+            'location' => ['nullable', 'string', 'max:120'],
+            'weather' => ['nullable', 'string', 'max:80'],
             'mood' => ['nullable', 'string', Rule::in(Note::MOODS)],
             'tags' => ['nullable', 'array', 'max:12'],
             'tags.*' => ['string', 'max:32'],
@@ -45,10 +47,13 @@ class NoteController extends Controller
             'title' => $request->filled('title') ? trim((string) $validated['title']) : $defaultTitle,
             'content' => $this->sanitizer->sanitize($validated['content'] ?? null),
             'entry_date' => $entryDate,
+            'location' => isset($validated['location']) ? trim((string) $validated['location']) ?: null : null,
+            'weather' => isset($validated['weather']) ? trim((string) $validated['weather']) ?: null : null,
             'mood' => $validated['mood'] ?? null,
             'tags' => $this->normalizeTags($validated['tags'] ?? []),
             'is_pinned' => (bool) ($validated['is_pinned'] ?? false),
             'photos' => [],
+            'voice_memos' => [],
             'note_book_id' => $notebook->id,
         ]);
 
@@ -70,6 +75,8 @@ class NoteController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'content' => ['nullable', 'string'],
             'entry_date' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'location' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'weather' => ['sometimes', 'nullable', 'string', 'max:80'],
             'mood' => ['sometimes', 'nullable', 'string', Rule::in(Note::MOODS)],
             'tags' => ['sometimes', 'nullable', 'array', 'max:12'],
             'tags.*' => ['string', 'max:32'],
@@ -88,6 +95,16 @@ class NoteController extends Controller
 
         if (array_key_exists('entry_date', $validated)) {
             $payload['entry_date'] = $validated['entry_date'];
+        }
+
+        if (array_key_exists('location', $validated)) {
+            $loc = trim((string) ($validated['location'] ?? ''));
+            $payload['location'] = $loc !== '' ? $loc : null;
+        }
+
+        if (array_key_exists('weather', $validated)) {
+            $w = trim((string) ($validated['weather'] ?? ''));
+            $payload['weather'] = $w !== '' ? $w : null;
         }
 
         if (array_key_exists('mood', $validated)) {
