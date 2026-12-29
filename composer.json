@@ -1,8 +1,13 @@
 {
     "name": "laravel/notebook",
     "type": "project",
-    "description": "A private, calm journaling application built with Laravel 11 and Vue 3.",
-    "keywords": ["laravel", "journal", "diary", "notebook"],
+    "description": "A private, calm journaling application built with Laravel 12 and Vue 3.",
+    "keywords": [
+        "laravel",
+        "journal",
+        "diary",
+        "notebook"
+    ],
     "license": "MIT",
     "require": {
         "php": "^8.2",
