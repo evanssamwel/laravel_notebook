@@ -20,6 +20,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/search', [NoteBookController::class, 'globalSearch'])->name('diary.search');
+    Route::get('/account/export-zip', [NoteBookController::class, 'exportAccountZip'])->name('account.export-zip');
 
     Route::get('/notebook', [NoteBookController::class, 'index'])->name('notebook.index');
     Route::get('/notebook/create', [NoteBookController::class, 'create'])->name('notebook.create');

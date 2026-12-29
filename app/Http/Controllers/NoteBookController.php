@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Note;
 use App\Models\NoteBook;
+use App\Services\AccountZipExporter;
 use App\Services\JournalExporter;
 use App\Services\JournalImporter;
 use App\Services\JournalInsightsService;
@@ -16,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class NoteBookController extends Controller
 {
@@ -435,6 +437,18 @@ class NoteBookController extends Controller
             'notebook' => $result['notebook'],
             'imported_count' => $result['imported_count'],
         ], 201);
+    }
+
+    public function exportAccountZip(Request $request, AccountZipExporter $zipExporter): BinaryFileResponse
+    {
+        $zipPath = $zipExporter->buildForUser($request->user());
+        $filename = 'notebook-archive-'.now()->format('Y-m-d').'.zip';
+
+        return response()
+            ->download($zipPath, $filename, [
+                'Content-Type' => 'application/zip',
+            ])
+            ->deleteFileAfterSend(true);
     }
 
     private function lockedResponseIfNeeded(NoteBook $notebook): ?JsonResponse
