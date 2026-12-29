@@ -40,4 +40,4 @@ RUN cp -n .env.example .env \
     && php artisan storage:link --force \
     && chown -R www-data:www-data storage bootstrap/cache /var/lib/laravel-notebook
 
-CMD ["sh", "-c", "touch /var/lib/laravel-notebook/database.sqlite && php artisan storage:link --force >/dev/null 2>&1 || true && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000"]
+CMD ["sh", "-c", "touch /var/lib/laravel-notebook/database.sqlite && php artisan storage:link --force >/dev/null 2>&1 || true && php artisan migrate --force && cd public && php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"]
