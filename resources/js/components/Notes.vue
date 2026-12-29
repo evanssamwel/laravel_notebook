@@ -490,12 +490,17 @@ export default {
             type: Number,
             default: null,
         },
+        todayIso: {
+            type: String,
+            default: '',
+        },
     },
     emits: [
         'appearance-updated',
         'toggle-focus',
         'set-read-mode',
         'counts-updated',
+        'today-status',
         'lock-updated',
         'note-selected-handled',
     ],
@@ -769,6 +774,13 @@ export default {
                 notesCount: this.notes.length,
                 trashedCount: this.trashedNotes.length,
             });
+            if (this.todayIso) {
+                const hasToday = this.notes.some((n) => n.entry_date_value === this.todayIso);
+                this.$emit('today-status', {
+                    id: this.notebook.id,
+                    hasTodayEntry: hasToday,
+                });
+            }
         },
         get() {
             this.errorMessage = null;
@@ -926,6 +938,7 @@ export default {
             if (index !== -1) {
                 Object.assign(this.notes[index], updatedNote);
             }
+            this.emitCounts();
             this.loadInsights();
         },
         handleTrashed(trashedNote) {

@@ -3166,3 +3166,379 @@ body.diary-focus-active .diary-heading {
     height: 36px;
     width: 100%;
 }
+
+
+/* ==========================================================================
+   Account & Privacy Page, Daily Habit Indicator & Evening Desk Theme
+   ========================================================================== */
+
+.diary-nav-user-link {
+    border-radius: 6px;
+    padding: .3rem .55rem;
+    text-decoration: none;
+    transition: background .15s ease, color .15s ease;
+}
+
+.diary-nav-user-link:hover {
+    background: #f0e9dc;
+    color: #343028;
+}
+
+/* Theme Toggle Button */
+.diary-theme-toggle {
+    align-items: center;
+    background: #f3ece0;
+    border: 1px solid #e2d7c5;
+    border-radius: 999px;
+    color: #5c5143;
+    display: inline-flex;
+    font-size: .78rem;
+    gap: .35rem;
+    padding: .3rem .72rem;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.diary-theme-toggle:hover {
+    background: #e9decb;
+}
+
+.theme-icon-evening,
+.theme-label-evening {
+    display: none;
+}
+
+html[data-theme="evening"] .theme-icon-day,
+html[data-theme="evening"] .theme-label-day {
+    display: none;
+}
+
+html[data-theme="evening"] .theme-icon-evening,
+html[data-theme="evening"] .theme-label-evening {
+    display: inline;
+}
+
+/* Daily Habit Pill */
+.daily-habit-row {
+    margin-top: .35rem;
+}
+
+.daily-habit-pill {
+    align-items: center;
+    border-radius: 999px;
+    display: inline-flex;
+    font-size: .74rem;
+    font-weight: 600;
+    gap: .35rem;
+    padding: .24rem .72rem;
+}
+
+.daily-habit-pill.is-done {
+    background: #e6f0e4;
+    border: 1px solid #c9dec5;
+    color: #3e6440;
+}
+
+.daily-habit-pill.is-pending {
+    background: #f0e9dc;
+    border: 1px solid #dfd3be;
+    color: #6f5737;
+}
+
+.daily-habit-pill.is-pending:hover {
+    background: #806747;
+    border-color: #806747;
+    color: #fffdf8;
+}
+
+/* Account & Privacy Page */
+.account-page {
+    margin: 0 auto;
+    max-width: 1020px;
+    padding: 2.25rem 1.5rem 3.5rem;
+}
+
+.account-header {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+}
+
+.account-header h1 {
+    color: #343028;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    font-weight: 400;
+    margin: 0;
+}
+
+.account-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+
+.account-stats-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 1.75rem;
+}
+
+.account-stat-card,
+.account-card {
+    background: #fffdf8;
+    border: 1px solid #e6dece;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(62, 49, 31, .05);
+}
+
+.account-stat-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.1rem;
+    text-align: center;
+}
+
+.account-forms-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.account-card {
+    padding: 1.75rem;
+}
+
+.account-card h2 {
+    color: #343028;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.4rem;
+    font-weight: 400;
+    margin: 0 0 1.25rem;
+}
+
+.account-success {
+    background: #eaf3e8;
+    border: 1px solid #cbe0c8;
+    border-radius: 6px;
+    color: #3a603c;
+    font-size: .85rem;
+    margin: 0 0 1rem;
+    padding: .6rem .85rem;
+}
+
+@media (max-width: 800px) {
+    .account-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .account-forms-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   Evening Desk Mode (App-wide Dark Theme)
+   ========================================================================== */
+
+html[data-theme="evening"] body {
+    background: #1a1816;
+    color: #e6dfd5;
+}
+
+html[data-theme="evening"] a {
+    color: #d6b685;
+}
+
+html[data-theme="evening"] .diary-navbar {
+    background: rgba(28, 25, 22, .94);
+    border-bottom-color: #322d27;
+}
+
+html[data-theme="evening"] .diary-brand,
+html[data-theme="evening"] .diary-heading h1,
+html[data-theme="evening"] .journal-sidebar h2,
+html[data-theme="evening"] .archive-heading h2,
+html[data-theme="evening"] .first-page h2,
+html[data-theme="evening"] .journal-welcome h2,
+html[data-theme="evening"] .bookshelf-header h2,
+html[data-theme="evening"] .account-header h1,
+html[data-theme="evening"] .account-card h2,
+html[data-theme="evening"] .diary-landing-card h1,
+html[data-theme="evening"] .diary-auth-card h1,
+html[data-theme="evening"] .diary-today time,
+html[data-theme="evening"] .insight-stat-value,
+html[data-theme="evening"] .mini-cal-title {
+    color: #efe8dc;
+}
+
+html[data-theme="evening"] .diary-brand-icon,
+html[data-theme="evening"] .journal-add,
+html[data-theme="evening"] .archive-new-entry,
+html[data-theme="evening"] .insights-pill-btn,
+html[data-theme="evening"] .mini-cal-nav,
+html[data-theme="evening"] .first-page-icon,
+html[data-theme="evening"] .welcome-mark,
+html[data-theme="evening"] .lock-screen-icon,
+html[data-theme="evening"] .book-create-plus {
+    background: #2f2a24;
+    color: #d6b685;
+}
+
+html[data-theme="evening"] .diary-theme-toggle {
+    background: #2c2721;
+    border-color: #423b32;
+    color: #e3d6c1;
+}
+
+html[data-theme="evening"] .diary-nav-user,
+html[data-theme="evening"] .diary-nav-link,
+html[data-theme="evening"] .diary-intro,
+html[data-theme="evening"] .journal-sidebar-hint,
+html[data-theme="evening"] .archive-note,
+html[data-theme="evening"] .diary-landing-copy,
+html[data-theme="evening"] .diary-auth-subtitle,
+html[data-theme="evening"] .diary-auth-footer {
+    color: #aea497;
+}
+
+html[data-theme="evening"] .diary-nav-user-link:hover {
+    background: #2d2822;
+    color: #f2ebe0;
+}
+
+html[data-theme="evening"] .journal-sidebar,
+html[data-theme="evening"] .entry-archive,
+html[data-theme="evening"] .diary-landing-card,
+html[data-theme="evening"] .diary-auth-card,
+html[data-theme="evening"] .account-stat-card,
+html[data-theme="evening"] .account-card,
+html[data-theme="evening"] .diary-modal,
+html[data-theme="evening"] .lock-screen,
+html[data-theme="evening"] .first-page,
+html[data-theme="evening"] .journal-welcome {
+    background: #23201d;
+    border-color: #36302a;
+    color: #e6dfd5;
+}
+
+html[data-theme="evening"] .bookshelf-plank-wrap {
+    background: linear-gradient(180deg, #25211d 0%, #1d1a16 100%);
+    border-color: #38312a;
+}
+
+html[data-theme="evening"] .book-volume-create {
+    background: rgba(35, 32, 29, .85);
+    border-color: #4c4339;
+    color: #cfc5b6;
+}
+
+html[data-theme="evening"] .sidebar-quick-search,
+html[data-theme="evening"] .journal-inline-create,
+html[data-theme="evening"] .archive-search,
+html[data-theme="evening"] .lock-inline-input,
+html[data-theme="evening"] .lock-passcode-input,
+html[data-theme="evening"] .journal-rename,
+html[data-theme="evening"] .diary-field input,
+html[data-theme="evening"] .insight-stat-card,
+html[data-theme="evening"] .on-this-day-card,
+html[data-theme="evening"] .filter-pill,
+html[data-theme="evening"] .texture-chip,
+html[data-theme="evening"] .export-button {
+    background: #2d2924;
+    border-color: #433c34;
+    color: #ece4d8;
+}
+
+html[data-theme="evening"] .diary-field label {
+    color: #cfc5b6;
+}
+
+html[data-theme="evening"] .journal-list-item.is-active,
+html[data-theme="evening"] .entry-list-item:hover,
+html[data-theme="evening"] .entry-list-item.is-selected,
+html[data-theme="evening"] .archive-tab.is-active,
+html[data-theme="evening"] .paper-swatch:hover,
+html[data-theme="evening"] .paper-swatch.is-selected,
+html[data-theme="evening"] .font-choice:hover,
+html[data-theme="evening"] .font-choice.is-selected,
+html[data-theme="evening"] .command-item.is-selected,
+html[data-theme="evening"] .history-list-item:hover,
+html[data-theme="evening"] .history-list-item.is-selected {
+    background: #332e28;
+    border-color: #4a4238;
+    color: #f4ede2;
+}
+
+html[data-theme="evening"] .journal-select,
+html[data-theme="evening"] .entry-list-item,
+html[data-theme="evening"] .archive-tab,
+html[data-theme="evening"] .appearance-settings summary,
+html[data-theme="evening"] .paper-swatch,
+html[data-theme="evening"] .font-choice,
+html[data-theme="evening"] .command-item,
+html[data-theme="evening"] .command-input,
+html[data-theme="evening"] .history-list-item,
+html[data-theme="evening"] .mini-cal-day {
+    color: #ddd4c7;
+}
+
+html[data-theme="evening"] .mini-cal-day.has-entry {
+    background: #352f27;
+    color: #f3ecdf;
+}
+
+html[data-theme="evening"] .archive-tabs,
+html[data-theme="evening"] .archive-filters,
+html[data-theme="evening"] .appearance-settings,
+html[data-theme="evening"] .entry-list-item,
+html[data-theme="evening"] .trash-item,
+html[data-theme="evening"] .sidebar-footer,
+html[data-theme="evening"] .diary-modal-header,
+html[data-theme="evening"] .command-input-wrap,
+html[data-theme="evening"] .history-list,
+html[data-theme="evening"] .history-preview-header {
+    border-color: #35302a;
+}
+
+html[data-theme="evening"] .entry-tag-chip,
+html[data-theme="evening"] .command-journal-pill,
+html[data-theme="evening"] .sidebar-quick-search kbd,
+html[data-theme="evening"] .command-kbd {
+    background: #38322a;
+    border-color: #4d453b;
+    color: #d7bc92;
+}
+
+html[data-theme="evening"] .diary-secondary-button,
+html[data-theme="evening"] .sidebar-import-btn,
+html[data-theme="evening"] .diary-mini-ghost {
+    border-color: #4b4339;
+    color: #ddd0bc;
+}
+
+html[data-theme="evening"] .diary-secondary-button:hover,
+html[data-theme="evening"] .sidebar-import-btn:hover {
+    background: #312c26;
+}
+
+html[data-theme="evening"] .daily-habit-pill.is-done {
+    background: #253626;
+    border-color: #39553b;
+    color: #a6d4a8;
+}
+
+html[data-theme="evening"] .daily-habit-pill.is-pending {
+    background: #2f2a23;
+    border-color: #4a4033;
+    color: #dec194;
+}
+
+html[data-theme="evening"] .account-success {
+    background: #243526;
+    border-color: #39553c;
+    color: #addbb0;
+}
