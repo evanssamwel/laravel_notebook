@@ -218,6 +218,36 @@
                             </div>
                         </fieldset>
 
+                        <fieldset>
+                            <legend>Book cover &amp; binding</legend>
+                            <div class="cover-color-row">
+                                <button
+                                    v-for="cover in coverColors"
+                                    :key="cover.value"
+                                    type="button"
+                                    class="cover-dot"
+                                    :class="['cover-dot-' + cover.value, { 'is-selected': (notebook.cover_color || 'walnut') === cover.value }]"
+                                    :title="cover.label + ' cover'"
+                                    :aria-label="cover.label + ' cover'"
+                                    :disabled="appearanceSaving"
+                                    @click="setAppearance('cover_color', cover.value)"
+                                ></button>
+                            </div>
+                            <div class="cover-texture-row">
+                                <button
+                                    v-for="tex in coverTextures"
+                                    :key="tex.value"
+                                    type="button"
+                                    class="texture-chip"
+                                    :class="{ 'is-selected': (notebook.cover_texture || 'linen') === tex.value }"
+                                    :disabled="appearanceSaving"
+                                    @click="setAppearance('cover_texture', tex.value)"
+                                >
+                                    {{ tex.label }}
+                                </button>
+                            </div>
+                        </fieldset>
+
                         <fieldset class="privacy-lock-controls">
                             <legend>Journal privacy lock</legend>
                             <template v-if="!notebook.is_locked">
@@ -304,6 +334,7 @@
                             <span class="entry-list-meta">
                                 <span class="entry-list-date">{{ note.date }}</span>
                                 <span class="entry-list-badges">
+                                    <span v-if="note.voice_memos && note.voice_memos.length" class="entry-list-photo-badge" :title="note.voice_memos.length + ' voice memos'">🎙</span>
                                     <span v-if="note.photos && note.photos.length" class="entry-list-photo-badge" :title="note.photos.length + ' pinned photos'">📷 {{ note.photos.length }}</span>
                                     <span v-if="moodFor(note.mood)" class="entry-list-mood" :title="moodFor(note.mood).label">{{ moodFor(note.mood).icon }}</span>
                                 </span>
@@ -325,6 +356,7 @@
                             <span class="entry-list-meta">
                                 <span class="entry-list-date">{{ note.date }}</span>
                                 <span class="entry-list-badges">
+                                    <span v-if="note.voice_memos && note.voice_memos.length" class="entry-list-photo-badge" :title="note.voice_memos.length + ' voice memos'">🎙</span>
                                     <span v-if="note.photos && note.photos.length" class="entry-list-photo-badge" :title="note.photos.length + ' pinned photos'">📷 {{ note.photos.length }}</span>
                                     <span v-if="moodFor(note.mood)" class="entry-list-mood" :title="moodFor(note.mood).label">{{ moodFor(note.mood).icon }}</span>
                                 </span>
@@ -430,6 +462,7 @@ import InsightsModal from './InsightsModal.vue';
 import LockScreen from './LockScreen.vue';
 import RevisionHistoryModal from './RevisionHistoryModal.vue';
 import { MOODS, getMoodMeta } from '../moods';
+import { COVER_COLORS, COVER_TEXTURES } from '../covers';
 
 export default {
     name: 'Notes',
@@ -506,6 +539,8 @@ export default {
                 { value: 'sans', label: 'Simple' },
                 { value: 'typewriter', label: 'Typewriter' },
             ],
+            coverColors: COVER_COLORS,
+            coverTextures: COVER_TEXTURES,
         };
     },
     computed: {
